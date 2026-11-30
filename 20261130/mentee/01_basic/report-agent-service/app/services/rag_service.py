@@ -25,10 +25,8 @@ class RagService:
         requested_ids = question_ids or query_ids
         if type(k) is not int or not 1 <= k <= min(5, self.settings.retrieve_k):
             raise ServiceError('VALIDATION_ERROR')
-        # BEGIN D31-B07-01
-        # TODO D31-B07-01: 공통 업무 함수에서 Pipeline을 호출하고 반환값을 raw에 저장하세요.
-        raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B07-01')
-        # END D31-B07-01
+        # 검증된 질문·검색어·카테고리·k·Meter를 Pipeline에 전달해 원시 결과 딕셔너리 획득
+        raw = self.pipeline.run(question, query, category_code, k, meter)
         try:
             result = RagResult.model_validate(raw)
         except ValidationError:
@@ -56,10 +54,8 @@ class RagService:
         request_id = str(uuid4())
         meter = Meter(self.settings)
         try:
-            # BEGIN D31-B07-02
-            # TODO D31-B07-02: 현재 요청 질문·Category와 설정된 context_k, 요청 전용 Meter로 run을 실행하세요.
-            raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B07-02')
-            # END D31-B07-02
+            # Direct RAG는 원 질문을 검색어로 사용하며, 요청 전용 Meter와 context_k로 run 실행
+            result = self.run(body.question, body.question, body.category_code, self.settings.context_k, meter)
         except ServiceError as exc:
             logger.warning('rag request=%s error=%s metrics=%s',
                            request_id, exc.code, meter.summary())
@@ -75,3 +71,10 @@ class RagService:
             answer=result.answer, sources=result.sources,
             latency_ms=float(metrics['latency_ms']),
         )
+
+"""
+[코드 요약]
+- HTTP 계층과 분리된 공통 RAG 비즈니스 서비스(RagService)를 제공합니다.
+- run()에서 명시 ID 범위, k 범위, RagResult 계약 및 출처 일치 여부를 검증합니다.
+- ask()에서 요청별 request_id와 Meter를 생성해 Direct RAG HTTP 응답(RagAskResponse)을 반환합니다.
+"""
