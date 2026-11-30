@@ -1,8 +1,14 @@
 # 실습 03 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B03-01`, `D31-B03-02` (`app/core/runtime.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 03` -> **2 passed in 4.04s** (`outputs/lab_03_fixture.json`)
+  - Live: `python -m tools.run_lab 03 --live --report-id 63` -> **종료 코드 0** (`outputs/health.json`, `outputs/lab_03_live.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `Settings`, `Repository` (선택적 DI 인자)
+  - 출력: `Runtime` 인스턴스 (`rag_service`, `agent` 공유) 및 `health()` 상태 딕셔너리 (`dict`)
 - 핵심 파일의 책임:
+  - `app/core/runtime.py`: 앱 전역에서 1회 생성되는 `Runtime` 컨테이너에서 `RagService(self.settings, self.pipeline)` 조립 및 `preflight(self.settings, self.repo)` 상태 반환
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/health.json`, `outputs/lab_03_live.json` 생성 완료 (동일 `Runtime` 재사용 및 `close()` 확인)
+- 실패 원인 및 수정: 해당 없음 (Fixture 및 Live 모두 정상 통과)
+- 사람 검토(원문·답변 일치): 미확인 (Runtime·Health Check 단계로 LLM 추론 미실행)
