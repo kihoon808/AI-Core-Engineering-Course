@@ -1,8 +1,14 @@
 # 실습 06 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B06-01`, `D31-B06-02` (`app/rag/pipeline.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 06` -> **5 passed in 0.75s** (`outputs/lab_06_fixture.json`)
+  - Live: `python -m tools.run_lab 06 --live --allow-paid-llm --report-id 63` -> `OUTPUT_CONTRACT_ERROR` (`rag_citation`, `outputs/lab_06_live.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `prepared: dict` (`question`, `query`, `context`, `sources`)
+  - 출력: `RagResult.model_dump()` (`status`, `query`, `answer`, `sources`)
 - 핵심 파일의 책임:
+  - `app/rag/pipeline.py`: `RunnableLambda`로 프롬프트 입력 3개를 추출해 `RAG_PROMPT | model` LCEL 체인을 구성하고 `chain.invoke(prepared)` 실행
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
+  - `outputs/lab_06_fixture.json` (5 passed), `outputs/lab_06_live.json` (CUDA E5 + Cross-Encoder 로드 및 LLM 호출 후 `rag_citation` 검증기 차단 확인)
+- 실패 원인 및 수정: Live 실행에서 LLM이 본문 `[RPT-63]` 인용을 누락해 서버 검증기가 `OUTPUT_CONTRACT_ERROR(rag_citation)`로 의도적 차단함
 - 사람 검토(원문·답변 일치): 미확인
