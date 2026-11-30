@@ -1,8 +1,17 @@
 # 실습 01 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: 환경 준비 단계 (코드 TODO 없음, `.env` 설정 완료)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 01` -> **14 passed in 0.60s** (`outputs/lab_01_fixture.json`)
+  - Live: `python -m tools.run_lab 01 --live --report-id 63` -> **종료 코드 0**
 - 입력 및 출력의 자료형:
+  - 입력: `.env` 환경 설정, `--report-id 63` (`int`), 기본 부재 ID `999999`
+  - 출력: JSON 산출물 (`environment.json`, `report_check.json`, `db_before.json`, `lab_01_live.json`)
 - 핵심 파일의 책임:
+  - `tools/check_environment.py`: CUDA GPU, `.env`, DB 및 `pgvector` 환경 점검
+  - `tools/check_report_db.py`: 적격 보고서 ID(`63`) 및 미존재 ID(`999999`) 확인
+  - `app/core/settings.py`: `.env` 기반 설정 로드
+  - `app/db/repository.py`: 읽기 전용 DB 조회 및 초기 스냅샷(`db_before.json`) 생성
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/environment.json`, `outputs/report_check.json`, `outputs/db_before.json`, `outputs/lab_01_live.json` 생성 완료
+- 실패 원인 및 수정: 해당 없음 (Fixture 및 Live 모두 정상 통과)
+- 사람 검토(원문·답변 일치): 미확인 (환경 점검 단계로 LLM 추론 미실행)
