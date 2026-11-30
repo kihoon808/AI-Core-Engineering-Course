@@ -56,10 +56,8 @@ def make_rag_tool(rag_service, settings, question, category, meter):
             effective_query, effective_category, effective_k = resolve_search_args(
                 question, category, query, category_code, k, settings.retrieve_k)
             # Agent 요청의 Meter를 그대로 전달한다. ask()가 아닌 run()을 공유한다.
-            # BEGIN D31-B07-03
-            # TODO D31-B07-03: 공통 RagService의 run을 호출하고 Pydantic 결과를 dict로 변환하세요.
-            raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B07-03')
-            # END D31-B07-03
+            # 공통 RagService.run()을 호출하고 Pydantic RagResult를 딕셔너리로 변환
+            result = rag_service.run(question, effective_query, effective_category, effective_k, meter).model_dump()
             result = check_tool_output('rag_search', result)
         except ServiceError as exc:
             meter.fatal = exc
@@ -70,3 +68,10 @@ def make_rag_tool(rag_service, settings, question, category, meter):
     rag_search.handle_tool_error = True
     rag_search.handle_validation_error = 'invalid_input'
     return rag_search
+
+"""
+[코드 요약]
+- LangChain Agent가 호출하는 rag_search Tool과 인자 정규화(resolve_search_args)를 정의합니다.
+- 내부적으로 공통 RagService.run()을 호출하고 Pydantic 결과를 dict로 변환해 Tool 계약을 검증합니다.
+- 실행 결과와 사용 지표를 Meter에 기록한 뒤 JSON 문자열로 Agent에 반환합니다.
+"""
