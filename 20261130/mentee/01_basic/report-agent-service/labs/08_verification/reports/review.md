@@ -1,8 +1,13 @@
 # 실습 08 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B08-01`, `D31-B08-02` (`tools/acceptance.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 08` -> **28 passed in 0.37s** (`outputs/lab_08_fixture.json`)
 - 입력 및 출력의 자료형:
+  - 입력: HTTP `Response` (`RagAskResponse` / `AskResponse`), `required: set[str]`, `report_id: int`, `expected_status: dict | None`
+  - 출력: 계약 검증 통과 시 `out.model_dump()`, 위반 시 `AssertionError` / `ValueError`
 - 핵심 파일의 책임:
+  - `tools/acceptance.py`: Direct RAG(`validate_rag`)와 Agent(`validate_agent`) 응답의 완료 상태, 출처 ID 집합, 필수 `found` Tool 및 `required_tools_observed` 플래그 검증
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/lab_08_fixture.json` 생성 (전체 회귀·계약·인수 테스트 28건 통과)
+- 실패 원인 및 수정: 해당 없음 (Fixture 테스트 28건 전체 통과)
+- 사람 검토(원문·답변 일치): 미확인 (실서버 `--live --allow-paid-llm`은 Uvicorn 서버 기동 후 별도 실행 가능)
