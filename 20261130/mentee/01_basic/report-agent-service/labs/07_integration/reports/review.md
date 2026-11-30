@@ -1,8 +1,16 @@
 # 실습 07 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B07-01`, `D31-B07-02` (`app/services/rag_service.py`), `D31-B07-03` (`app/tools/rag_tool.py`), `D31-B07-04` (`app/api/agent.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture (07-A): `python -m tools.run_lab 07 --part A` -> **23 passed in 1.02s** (`outputs/lab_07_A_fixture.json`)
+  - Fixture (07-B): `python -m tools.run_lab 07 --part B` -> **11 passed in 2.81s** (`outputs/lab_07_B_fixture.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `RagAskRequest` / `AskRequest`
+  - 출력: `RagAskResponse` / `AskResponse` (`status`, `answer`, `sources`, `tool_trace`, `validation`, `latency_ms`)
 - 핵심 파일의 책임:
+  - `app/services/rag_service.py`: `pipeline.run()` 호출 및 결과 계약(`RagResult`, `sources`, `scope`) 검증, `ask()` 요청 단위 `Meter` 관리
+  - `app/tools/rag_tool.py`: Agent의 `rag_search` Tool에서 공통 `rag_service.run()` 호출 및 `model_dump()` 반환
+  - `app/api/agent.py`: `/api/v1/agent/ask` 요청 시 `runtime.agent.ask(request_id, body, meter)` 연결
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/lab_07_A_fixture.json` (23 passed), `outputs/lab_07_B_fixture.json` (11 passed) 생성 완료
+- 실패 원인 및 수정: 해당 없음 (Part A 및 Part B Fixture 테스트 모두 통과)
+- 사람 검토(원문·답변 일치): 미확인 (Live HTTP 서버 검증은 실습 08에서 통합 확인)
