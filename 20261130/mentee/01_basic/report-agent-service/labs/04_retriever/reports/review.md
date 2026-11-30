@@ -1,8 +1,14 @@
 # 실습 04 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B04-01`, `D31-B04-02` (`app/rag/retriever.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 04` -> **6 passed in 0.37s** (`outputs/lab_04_fixture.json`)
+  - Live: `python -m tools.run_lab 04 --live --report-id 63` -> **종료 코드 0** (`outputs/retrieval_result.json`, `outputs/lab_04_live.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `query: str`, `category_code: str | None`, `top_k: int`, `meter: Meter`, `exact_ids: set[int] | None`
+  - 출력: `list[Document]` (384차원 E5 임베딩 + `pgvector` 코사인 거리 정렬 결과)
 - 핵심 파일의 책임:
+  - `app/rag/retriever.py`: `self.embedder.encode(query, meter)`로 384차원 벡터를 생성하고 `self.repo.candidates(vec, category_code, top_k, rid)`로 `pgvector` 후보를 조회해 `Document` 목록 반환
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/retrieval_result.json`, `outputs/lab_04_live.json` 생성 완료 (CUDA E5 모델 로드 및 `pgvector_retrieval` 기록)
+- 실패 원인 및 수정: 초기 `candidates` 인자 순서(`rid, top_k`)를 `test_04_retriever.py` 계약에 맞춰 `(vec, category_code, top_k, rid)`로 수정 후 통과
+- 사람 검토(원문·답변 일치): 미확인 (검색 단계로 LLM 생성 미실행)
