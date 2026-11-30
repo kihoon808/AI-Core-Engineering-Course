@@ -54,13 +54,18 @@ def create_app(runtime_factory=None):
     @app.get('/health')
     def health():
         return get_runtime().health()
-    # BEGIN D31-B02-02
-    # TODO D31-B02-02: FastAPI app에 RAG Router를 등록하세요.
-    pass  # UNIMPLEMENTED_D31-B02-02
-    # END D31-B02-02
+    # Direct RAG 엔드포인트(/api/v1/rag/ask) 라우터를 FastAPI 앱에 등록
+    app.include_router(rag_router)
     app.include_router(agent_router)
     return app
 app=create_app()
 if __name__=='__main__':
     import uvicorn
     uvicorn.run(app,host='127.0.0.1',port=8000,access_log=False)
+
+"""
+[코드 요약]
+- FastAPI 애플리케이션을 생성하는 create_app 팩토리와 Lazy DI(get_runtime)를 구성합니다.
+- ServiceError, RequestValidationError, ResponseValidationError 등 예외 핸들러와 /health 엔드포인트를 등록합니다.
+- rag_router와 agent_router를 함께 연결해 RAG 및 Agent HTTP API 계약을 제공합니다.
+"""
