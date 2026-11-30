@@ -1,8 +1,14 @@
 # 실습 05 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B05-01`, `D31-B05-02` (`app/rag/pipeline.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 05` -> **2 passed in 0.76s** (`outputs/lab_05_fixture.json`)
+  - Live: `python -m tools.run_lab 05 --live --report-id 63` -> **종료 코드 0** (`outputs/rerank_before.json`, `outputs/rerank_after.json`, `outputs/context_sources.json`, `outputs/lab_05_live.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `query: str`, `before: list[Document]`, `k: int`, `meter: Meter`
+  - 출력: `(after: list[Document], info: dict)` 및 `(context_json: str, sources: list[dict])`
 - 핵심 파일의 책임:
+  - `app/rag/pipeline.py`: `self.reranker.rank(query, before, meter)`로 동일 후보 집합을 재정렬하고, 길이 예산을 통과한 `item`과 `source_of(doc)`을 각각 `context`, `sources`에 추가
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/rerank_before.json`, `outputs/rerank_after.json`, `outputs/context_sources.json`, `outputs/lab_05_live.json` 생성 완료
+- 실패 원인 및 수정: 초기 `rerank` 메서드명을 `Reranker` 인터페이스(`rank`)에 맞게 수정 후 통과
+- 사람 검토(원문·답변 일치): 미확인 (Reranking 및 Context 구성 단계로 LLM 생성 미실행)
