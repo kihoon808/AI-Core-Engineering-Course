@@ -8,10 +8,8 @@ RagQuestion = Annotated[str, StringConstraints(
 )]
 
 class RagAskRequest(Contract):
-    # BEGIN D31-B02-01
-    # TODO D31-B02-01: question에 위에서 선언한 검증 타입을 지정하세요.
-    question: Literal['UNIMPLEMENTED_D31-B02-01']
-    # END D31-B02-01
+    # Direct RAG 요청 시 공백 제거 및 길이(5-300자) 검증을 수행하는 RagQuestion 타입 적용
+    question: RagQuestion
     category_code: Category | None = None
 
 class RagAskResponse(Contract):
@@ -20,3 +18,10 @@ class RagAskResponse(Contract):
     answer: str
     sources: list[Source]
     latency_ms: float
+
+"""
+[코드 요약]
+- Direct RAG API(/api/v1/rag/ask)의 요청(RagAskRequest) 및 응답(RagAskResponse) 스키마를 정의합니다.
+- question 필드에 strict=True, strip_whitespace=True, 길이 5-300자 제약이 적용된 RagQuestion 타입을 사용합니다.
+- 모든 스키마는 Contract(extra='forbid')를 상속해 정의되지 않은 입력 필드를 차단합니다.
+"""
