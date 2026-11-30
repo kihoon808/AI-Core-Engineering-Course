@@ -32,10 +32,8 @@ class RagPipeline:
                 if rid not in candidates or doc.metadata['distance']<candidates[rid].metadata['distance']:
                     candidates[rid]=doc
         before=sorted(candidates.values(),key=lambda d:(d.metadata['distance'],d.metadata['report_id']))[:top_k]
-        # BEGIN D31-B05-01
-        # TODO D31-B05-01: 현재 질문과 후보 목록으로 Reranker를 호출하세요.
-        raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B05-01')
-        # END D31-B05-01
+        # Cross-Encoder로 후보 목록의 문맥 관련성 점수를 재계산해 순위 재정렬
+        after = self.reranker.rank(query, before, meter)
         if sorted(d.metadata['report_id'] for d in before)!=sorted(d.metadata['report_id'] for d in after):
             raise ServiceError('OUTPUT_CONTRACT_ERROR','rerank_changed_candidates')
         info={'query_original':query,'query_search':queries,'category_code':category_code,
@@ -57,10 +55,9 @@ class RagPipeline:
             if not item['content'] or len(serialized)+2>remaining:
                 break
             remaining-=len(serialized)+2
-            # BEGIN D31-B05-02
-            # TODO D31-B05-02: 길이 검사를 통과한 item과 해당 Document의 Source를 각각 추가하세요.
-            raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B05-02')
-            # END D31-B05-02
+            # 길이 예산을 통과한 본문 항목과 해당 문서의 출처 메타데이터를 함께 보존
+            context.append(item)
+            sources.append(source_of(doc))
         return json.dumps(context,ensure_ascii=False),sources
     def run(self, question,query,category_code,k,meter):
         def prepare(_):
@@ -74,14 +71,14 @@ class RagPipeline:
             model=self.model_factory()  # 모델 객체 구성 오류도 분류
             meter.reserve('model'); start=perf_counter()
 
-            # BEGIN D31-B06-01
-            # TODO D31-B06-01: RunnableLambda에서 필요한 Prompt 필드 3개를 선택하고 RAG_PROMPT, model을 LCEL로 연결하세요.
-            raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B06-01')
-            # END D31-B06-01
-            # BEGIN D31-B06-02
-            # TODO D31-B06-02: 준비된 dict를 Chain에 입력해 실제 실행하세요.
-            raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B06-02')
-            # END D31-B06-02
+            # RunnableLambda로 프롬프트 입력 3개(question, query, context)만 추출해 RAG_PROMPT | model LCEL 체인 구성
+            chain = (
+                RunnableLambda(lambda data: {key: data[key] for key in ('question', 'query', 'context')})
+                | RAG_PROMPT
+                | model
+            )
+            # 준비된 dict를 LCEL 체인에 전달해 LLM 응답(AIMessage) 생성
+            message = chain.invoke(prepared)
 
             meter.record('rag_generation',start,getattr(message,'usage_metadata',None))
         except Exception as exc:
@@ -97,3 +94,10 @@ class RagPipeline:
         if not answer.source_ids:
             raise ServiceError('OUTPUT_CONTRACT_ERROR','missing_rag_citation')
         return RagResult(status='found',query=query,answer=answer.answer,sources=[allowed[x] for x in answer.source_ids]).model_dump()
+
+"""
+[코드 요약]
+- Bi-Encoder 후보 검색 결과(before)를 Cross-Encoder(Reranker.rank)로 재정렬해 after를 생성합니다.
+- context_chars 예산과 JSON 오버헤드를 계산해 안전한 Context JSON과 Source 목록을 구성합니다.
+- RunnableLambda | RAG_PROMPT | model LCEL 체인으로 답변을 생성하고 인용·상태 규칙을 검증합니다.
+"""
