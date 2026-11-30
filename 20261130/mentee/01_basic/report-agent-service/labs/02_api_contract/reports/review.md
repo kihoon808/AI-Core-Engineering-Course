@@ -1,8 +1,14 @@
 # 실습 02 Review
-- 완료한 TODO ID:
+- 완료한 TODO ID: `D31-B02-01` (`app/schemas/rag.py`), `D31-B02-02` (`app/main.py`)
 - 실행한 명령 / Fixture 또는 Live:
+  - Fixture: `python -m tools.run_lab 02` -> **8 passed in 1.05s** (`outputs/lab_02_fixture.json`)
 - 입력 및 출력의 자료형:
+  - 입력: `RagAskRequest` (`question: RagQuestion`, `category_code: Category | None = None`)
+  - 출력: `RagAskResponse` (`request_id`, `status`, `answer`, `sources`, `latency_ms`) 및 HTTP 200/422/404/405/500 계약 응답
 - 핵심 파일의 책임:
+  - `app/schemas/rag.py`: `RagAskRequest.question`에 `RagQuestion` 검증 타입(`strict=True`, 길이 5-300) 적용
+  - `app/main.py`: `create_app` 내부에서 `app.include_router(rag_router)`로 RAG 라우터 등록 및 예외 핸들러 연결
 - 실제 실행 증거(요청 ID/Source/Tool/Metric 등):
-- 실패 원인 및 수정:
-- 사람 검토(원문·답변 일치): 미확인
+  - `outputs/lab_02_fixture.json` 생성 (TestClient Stub 기반 HTTP 계약 8건 통과)
+- 실패 원인 및 수정: 해당 없음 (모든 Fixture 테스트 통과)
+- 사람 검토(원문·답변 일치): 미확인 (Stub 응답 기반 HTTP 계약 검증 단계)
