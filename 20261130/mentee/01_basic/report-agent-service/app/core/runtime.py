@@ -24,19 +24,22 @@ class Runtime:
             self.settings, Retriever(self.repo, self.embedder),
             self.reranker, self.model_factory,
         )
-        # BEGIN D31-B03-01
-        # TODO D31-B03-01: Settings와 준비한 Pipeline으로 RagService를 생성하세요.
-        raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B03-01')
-        # END D31-B03-01
+        # Settings와 조립된 RagPipeline을 주입해 요청 단위 RAG 서비스를 생성
+        self.rag_service = RagService(self.settings, self.pipeline)
         # Agent는 동일한 RagService와 Repository를 공유한다. 요청 처리 때 Agent를 구성한다.
         self.agent = AgentService(self.settings, self.repo, self.rag_service, self.model_factory)
 
     def health(self):
-        # BEGIN D31-B03-02
-        # TODO D31-B03-02: 기존 preflight 함수로 Settings와 Repository의 준비 상태를 반환하세요.
-        raise ServiceError('NOT_IMPLEMENTED', 'UNIMPLEMENTED_D31-B03-02')
-        # END D31-B03-02
+        # Settings와 Repository를 전달해 DB·CUDA·LLM 설정 준비 상태를 점검
+        return preflight(self.settings, self.repo)
 
     def close(self):
         if self.db:
             self.db.close()
+
+"""
+[코드 요약]
+- 애플리케이션 전역에서 1회 생성되어 재사용되는 Runtime 의존성 조립 컨테이너입니다.
+- Settings, Database, Repository, E5, Reranker, RagPipeline, RagService, AgentService를 연결합니다.
+- health()로 DB·CUDA·LLM 설정 상태를 점검하고, 종료 시 close()로 DB 연결을 정리합니다.
+"""
