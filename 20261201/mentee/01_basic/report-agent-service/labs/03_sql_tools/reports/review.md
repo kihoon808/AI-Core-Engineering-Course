@@ -1,5 +1,11 @@
 # Review
 - 구현 파일/함수:
+  - `D32-B03-01`: `app/tools/title_tool.py` (`make_title_search_tool` -> `a['limit']` 전달)
+  - `D32-B03-02`: `app/tools/detail_tool.py` (`make_report_detail_tool` -> `a['report_id']` 전달)
+  - `D32-B03-03`: `app/tools/count_tool.py` (`make_category_count_tool` -> `cat` 전달)
 - 실제 입력/출력:
-- 실행 증거(키·원문 제외):
-- 실패 원인 및 해결:
+  - `search_by_title`: `keyword`, `category_code`, `limit`(최대 5건, `report_id` 오름차순)
+  - `get_report_detail`: `report_id` (메타데이터 + 본문 preview 최대 3000자, 미존재 시 `not_found`)
+  - `count_reports_by_category`: `category_code` (6개 Category별 0건 포함 건수 집계)
+- 실행 증거(키·원문 제외): `python -m tools.run_lab 03 --live` -> Fixture **8 passed in 1.66s**, Live **`live_sql passed`** (`outputs/lab_03_fixture.json`, `outputs/lab_03_live.json` 저장)
+- 실패 원인 및 해결: 해당 없음 (Fixture 및 PostgreSQL 실측 8개 사례 대조 모두 통과)
