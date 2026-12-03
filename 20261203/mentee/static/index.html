@@ -3,60 +3,61 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>보고서 관리 시스템</title>
+  <title>보고서 관리 · Report Management</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="container">
     <header class="page-header">
       <div>
-        <h1>보고서 관리 시스템</h1>
-        <p class="subtitle">FastAPI CRUD 연동 콘솔</p>
+        <h1>보고서 관리</h1>
+        <p class="subtitle">Report Management · CRUD</p>
       </div>
-      <div class="header-actions">
-        <button type="button" id="btn-new-report" class="btn btn-primary">신규 보고서 작성</button>
+      <div class="header-meta">
+        <span class="meta-tag">API 명세서 · Wireframe 기반</span>
       </div>
     </header>
 
-    <section id="summary-bar" class="summary-bar" aria-label="카테고리별 요약">
-      <span class="muted">요약을 불러오는 중...</span>
-    </section>
-
-    <section class="search-bar" aria-label="검색 및 필터">
-      <form id="search-form" class="search-form">
-        <select id="filter-category" aria-label="유형 필터">
-          <option value="">전체 유형</option>
-        </select>
-        <input
-          type="text"
-          id="filter-keyword"
-          maxlength="100"
-          placeholder="제목 키워드 검색"
-          aria-label="검색 키워드"
-        />
-        <button type="submit" id="btn-search" class="btn btn-secondary">조회</button>
-        <button type="button" id="btn-reset" class="btn btn-ghost">초기화</button>
+    <section class="toolbar" aria-label="유형 필터 및 제목 검색">
+      <form id="search-form" class="toolbar-form">
+        <div class="toolbar-field toolbar-select">
+          <label for="filter-category">보고서 유형</label>
+          <select id="filter-category">
+            <option value="">전체 유형</option>
+          </select>
+        </div>
+        <div class="toolbar-field toolbar-input">
+          <label for="filter-keyword">제목 검색</label>
+          <input
+            type="text"
+            id="filter-keyword"
+            maxlength="100"
+            placeholder="보고서 제목 입력"
+          />
+        </div>
+        <div class="toolbar-buttons">
+          <button type="submit" id="btn-search" class="btn btn-secondary">검색</button>
+          <button type="button" id="btn-new-report" class="btn btn-primary">+ 등록</button>
+        </div>
       </form>
     </section>
 
     <main class="workspace">
       <section class="panel list-panel" aria-label="보고서 목록">
         <div class="panel-header">
-          <h2>목록</h2>
+          <h2>보고서 목록</h2>
           <span id="list-meta" class="meta-text tabular">총 0건</span>
         </div>
-
-        <div id="list-status" class="status-inline hidden"></div>
 
         <div class="table-wrap">
           <table class="report-table">
             <thead>
               <tr>
                 <th class="col-id">ID</th>
-                <th class="col-cat">유형</th>
                 <th class="col-title">제목</th>
-                <th class="col-rev">Rev</th>
-                <th class="col-edit">권한</th>
+                <th class="col-cat">유형</th>
+                <th class="col-rev">Rev.</th>
+                <th class="col-action">보기</th>
               </tr>
             </thead>
             <tbody id="report-tbody">
@@ -68,72 +69,78 @@
         </div>
 
         <div class="pagination">
-          <div class="page-size-wrap">
-            <label for="select-page-size" class="meta-text">표시</label>
-            <select id="select-page-size" class="select-compact" aria-label="페이지당 건수">
-              <option value="10" selected>10건</option>
-              <option value="20">20건</option>
-              <option value="50">50건</option>
-            </select>
-          </div>
-          <div class="page-nav">
-            <button type="button" id="btn-prev-page" class="btn btn-ghost btn-sm" disabled>이전</button>
-            <span id="page-info" class="meta-text tabular">1 / 1</span>
-            <button type="button" id="btn-next-page" class="btn btn-ghost btn-sm" disabled>다음</button>
-          </div>
+          <button type="button" id="btn-prev-page" class="btn btn-ghost btn-sm" disabled>[ 이전 ]</button>
+          <span id="page-info" class="meta-text tabular">1 / 1</span>
+          <button type="button" id="btn-next-page" class="btn btn-ghost btn-sm" disabled>[ 다음 ]</button>
+        </div>
+
+        <div class="list-note">
+          <p>실제 GET 응답의 ID와 제목을 표시합니다.</p>
+          <p>상세 화면에서 수정·삭제는 <code>editable=true</code>인 보고서만 가능합니다.</p>
         </div>
       </section>
 
-      <section class="panel detail-panel" aria-label="보고서 상세 및 입력">
+      <section class="panel detail-panel" aria-label="상세 등록 수정">
         <div class="panel-header">
-          <h2 id="form-title">신규 보고서 작성</h2>
-          <span id="detail-badge" class="badge badge-new">작성 중</span>
+          <h2 id="form-title">상세 / 등록 / 수정</h2>
+          <span id="detail-badge" class="badge badge-new">신규 등록</span>
         </div>
 
-        <div id="feedback-banner" class="feedback hidden" role="status" aria-live="polite"></div>
-
         <form id="report-form" novalidate>
-          <div class="form-row two-col">
+          <div class="form-row two-col-asym">
             <div class="form-group">
-              <div class="label-row">
-                <label for="field-category">유형 (category_code) *</label>
-              </div>
+              <label for="field-category">유형 *</label>
               <select id="field-category" name="category_code" required></select>
             </div>
             <div class="form-group">
               <div class="label-row">
-                <label for="field-author">작성자 (author) *</label>
-                <span id="count-author" class="char-count tabular">0 / 100</span>
+                <label for="field-title">제목 *</label>
+                <span id="count-title" class="char-count tabular">0 / 170</span>
               </div>
               <input
                 type="text"
-                id="field-author"
-                name="author"
-                maxlength="100"
+                id="field-title"
+                name="title"
+                maxlength="170"
                 required
-                placeholder="작성자명 입력"
+                placeholder="보고서 제목 (1-170자)"
               />
             </div>
           </div>
 
           <div class="form-group">
             <div class="label-row">
-              <label for="field-title">제목 (title) *</label>
-              <span id="count-title" class="char-count tabular">0 / 170</span>
+              <label for="field-author">작성자 *</label>
+              <span id="count-author" class="char-count tabular">0 / 100</span>
             </div>
             <input
               type="text"
-              id="field-title"
-              name="title"
-              maxlength="170"
+              id="field-author"
+              name="author"
+              maxlength="100"
               required
-              placeholder="보고서 제목 (1-170자)"
+              placeholder="작성자 (1-100자)"
             />
           </div>
 
           <div class="form-group">
             <div class="label-row">
-              <label for="field-overview">개요 (overview) *</label>
+              <label for="field-content">본문 *</label>
+              <span id="count-content" class="char-count tabular">0 / 20000</span>
+            </div>
+            <textarea
+              id="field-content"
+              name="content"
+              rows="4"
+              maxlength="20000"
+              required
+              placeholder="보고서 본문 (1-20,000자)"
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="field-overview">검색용 개요 *</label>
               <span id="count-overview" class="char-count tabular">0 / 1000 (최소 10자)</span>
             </div>
             <textarea
@@ -142,47 +149,33 @@
               rows="2"
               maxlength="1000"
               required
-              placeholder="핵심 요약 (공백 제외 최소 10자 이상)"
+              placeholder="검색용 개요 (10-1,000자)"
             ></textarea>
           </div>
 
-          <div class="form-group">
-            <div class="label-row">
-              <label for="field-content">본문 (content) *</label>
-              <span id="count-content" class="char-count tabular">0 / 20000</span>
-            </div>
-            <textarea
-              id="field-content"
-              name="content"
-              rows="5"
-              maxlength="20000"
-              required
-              placeholder="보고서 본문 내용"
-            ></textarea>
+          <div id="prompt-version-info" class="prompt-version hidden">
+            활성 프롬프트 버전 (active_version_no): <strong id="prompt-version-val">-</strong>
           </div>
 
-          <fieldset class="details-fieldset">
-            <legend>유형별 세부 항목 (details)</legend>
-            <div id="details-container"></div>
-          </fieldset>
+          <div id="details-container" class="details-section"></div>
 
           <div id="readonly-notice" class="readonly-notice hidden">
-            이 보고서는 조회 전용(editable=false)입니다. 수정 및 삭제가 제한됩니다.
+            조회 전용(editable=false) 보고서입니다. 수정 및 삭제가 비활성화됩니다.
           </div>
 
           <div class="form-actions">
-            <button type="submit" id="btn-submit" class="btn btn-primary">등록</button>
+            <button type="button" id="btn-edit-mode" class="btn btn-secondary hidden">수정</button>
             <button type="button" id="btn-delete" class="btn btn-danger-outline hidden">삭제</button>
-            <div id="delete-confirm-group" class="delete-confirm-group hidden">
-              <span class="confirm-text">삭제하시겠습니까?</span>
-              <button type="button" id="btn-delete-confirm" class="btn btn-danger btn-sm">삭제 확정</button>
-              <button type="button" id="btn-delete-cancel" class="btn btn-ghost btn-sm">취소</button>
-            </div>
-            <button type="button" id="btn-reload-detail" class="btn btn-ghost hidden">최신 정보 다시 조회</button>
+            <button type="submit" id="btn-save" class="btn btn-primary">저장</button>
+            <button type="button" id="btn-cancel" class="btn btn-ghost">취소</button>
           </div>
         </form>
       </section>
     </main>
+
+    <section id="status-area" class="status-area" aria-live="polite" aria-label="상태 및 오류 메시지">
+      상태 / 오류 메시지 표시 영역
+    </section>
   </div>
 
   <script src="app.js"></script>
