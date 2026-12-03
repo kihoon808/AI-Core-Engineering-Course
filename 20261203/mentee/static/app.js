@@ -65,6 +65,7 @@ const state = {
   keyword: "",
   selectedReport: null,
   isBusy: false,
+  isDirty: false,
 };
 
 const els = {
@@ -77,6 +78,7 @@ const els = {
   listMeta: document.getElementById("list-meta"),
   listStatus: document.getElementById("list-status"),
   reportTbody: document.getElementById("report-tbody"),
+  selectPageSize: document.getElementById("select-page-size"),
   btnPrevPage: document.getElementById("btn-prev-page"),
   btnNextPage: document.getElementById("btn-next-page"),
   pageInfo: document.getElementById("page-info"),
@@ -89,12 +91,68 @@ const els = {
   fieldTitle: document.getElementById("field-title"),
   fieldOverview: document.getElementById("field-overview"),
   fieldContent: document.getElementById("field-content"),
+  countAuthor: document.getElementById("count-author"),
+  countTitle: document.getElementById("count-title"),
+  countOverview: document.getElementById("count-overview"),
+  countContent: document.getElementById("count-content"),
   detailsContainer: document.getElementById("details-container"),
   readonlyNotice: document.getElementById("readonly-notice"),
   btnSubmit: document.getElementById("btn-submit"),
   btnDelete: document.getElementById("btn-delete"),
+  deleteConfirmGroup: document.getElementById("delete-confirm-group"),
+  btnDeleteConfirm: document.getElementById("btn-delete-confirm"),
+  btnDeleteCancel: document.getElementById("btn-delete-cancel"),
   btnReloadDetail: document.getElementById("btn-reload-detail"),
 };
+
+function getTodayDateString() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+// Date 객체를 로컬 타임존 오프셋(+09:00 등) 포함 ISO 8601 문자열로 변환
+function formatIsoWithOffset(dateObj) {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const d = String(dateObj.getDate()).padStart(2, "0");
+  const hh = String(dateObj.getHours()).padStart(2, "0");
+  const mm = String(dateObj.getMinutes()).padStart(2, "0");
+  const ss = String(dateObj.getSeconds()).padStart(2, "0");
+  const offsetMin = -dateObj.getTimezoneOffset();
+  const sign = offsetMin >= 0 ? "+" : "-";
+  const absMin = Math.abs(offsetMin);
+  const oh = String(Math.floor(absMin / 60)).padStart(2, "0");
+  const om = String(absMin % 60).padStart(2, "0");
+  return `${y}-${m}-${d}T${hh}:${mm}:${ss}${sign}${oh}:${om}`;
+}
+
+function updateCharCounters() {
+  const authorLen = els.fieldAuthor.value.trim().length;
+  const titleLen = els.fieldTitle.value.trim().length;
+  const overviewLen = els.fieldOverview.value.trim().length;
+  const contentLen = els.fieldContent.value.trim().length;
+
+  els.countAuthor.textContent = `${authorLen} / 100`;
+  els.countTitle.textContent = `${titleLen} / 170`;
+  els.countOverview.textContent = `${overviewLen} / 1000 (최소 10자)`;
+  els.countOverview.classList.toggle("warn", overviewLen > 0 && overviewLen < 10);
+  els.countContent.textContent = `${contentLen} / 20000`;
+}
+
+function resetDeleteConfirm() {
+  els.deleteConfirmGroup.classList.add("hidden");
+  if (state.selectedReport) {
+    els.btnDelete.classList.remove("hidden");
+  }
+}
+
+function confirmDiscardIfDirty() {
+  if (!state.isDirty) return true;
+  return window.confirm("작성 또는 수정 중인 내용이 있습니다. 변경 사항을 버리고 이동하시겠습니까?");
+}
 
 // 서버 오류 응답(ServiceError 또는 FastAPI 422 detail)을 읽기 쉬운 문자열로 변환
 function extractErrorMessage(status, data) {
@@ -143,12 +201,15 @@ function showFeedback(type, message) {
 function clearFeedback() {
   els.feedbackBanner.className = "feedback hidden";
   els.feedbackBanner.textContent = "";
+  els.btnReloadDetail.classList.remove("btn-highlight");
 }
 
 function setBusy(busy) {
   state.isBusy = busy;
   els.btnSubmit.disabled = busy || (state.selectedReport && !state.selectedReport.editable);
   els.btnDelete.disabled = busy || (state.selectedReport && !state.selectedReport.editable);
+  els.btnDeleteConfirm.disabled = busy;
+  els.btnDeleteCancel.disabled = busy;
   els.btnReloadDetail.disabled = busy;
   els.btnNewReport.disabled = busy;
 }
@@ -168,7 +229,7 @@ function initCategorySelects() {
   els.fieldCategory.value = "DAILY_WORK";
 }
 
-function renderDetailInputs(categoryCode, values = {}, disabled = false) {
+function renderDetailInputs(categoryCode, values = {}, disabled = false, isCreateMode = false) {
   const cfg = CATEGORY_CONFIG[categoryCode];
   els.detailsContainer.innerHTML = "";
   if (!cfg) return;
@@ -198,23 +259,63 @@ function renderDetailInputs(categoryCode, values = {}, disabled = false) {
     if (field.placeholder) {
       input.placeholder = field.placeholder;
     }
-    input.value = values[field.key] ?? "";
+
+    // 신규 등록 모드에서 날짜 필드는 오늘 날짜를 기본 제안
+    if (isCreateMode && field.type === "date" && !values[field.key]) {
+      input.value = getTodayDateString();
+    } else {
+      input.value = values[field.key] ?? "";
+    }
 
     group.appendChild(label);
     group.appendChild(input);
+
+    // MEETING 유형의 meeting_at 입력 보조 도구
+    if (field.key === "meeting_at" && !disabled) {
+      const helper = document.createElement("div");
+      helper.className = "meeting-helper";
+
+      const picker = document.createElement("input");
+      picker.type = "datetime-local";
+      picker.ariaLabel = "회의 일시 선택기";
+      picker.addEventListener("change", () => {
+        if (picker.value) {
+          input.value = formatIsoWithOffset(new Date(picker.value));
+          state.isDirty = true;
+        }
+      });
+
+      const nowBtn = document.createElement("button");
+      nowBtn.type = "button";
+      nowBtn.className = "btn btn-ghost btn-sm";
+      nowBtn.textContent = "현재 시각 채우기";
+      nowBtn.addEventListener("click", () => {
+        input.value = formatIsoWithOffset(new Date());
+        state.isDirty = true;
+      });
+
+      helper.appendChild(picker);
+      helper.appendChild(nowBtn);
+      group.appendChild(helper);
+    }
+
     els.detailsContainer.appendChild(group);
   });
 }
 
-function switchToCreateMode() {
+function switchToCreateMode(skipConfirm = false) {
+  if (!skipConfirm && !confirmDiscardIfDirty()) return;
+
   state.selectedReport = null;
+  state.isDirty = false;
   clearFeedback();
-  els.formTitle.textContent = "신규 보고서 등록";
+  resetDeleteConfirm();
+
+  els.formTitle.textContent = "신규 보고서 작성";
   els.detailBadge.className = "badge badge-new";
-  els.detailBadge.textContent = "NEW";
+  els.detailBadge.textContent = "작성 중";
 
   els.fieldCategory.disabled = false;
-  els.fieldCategory.value = state.categoryCode || "DAILY_WORK";
   els.fieldAuthor.disabled = false;
   els.fieldTitle.disabled = false;
   els.fieldOverview.disabled = false;
@@ -222,7 +323,8 @@ function switchToCreateMode() {
 
   els.reportForm.reset();
   els.fieldCategory.value = state.categoryCode || "DAILY_WORK";
-  renderDetailInputs(els.fieldCategory.value, {}, false);
+  renderDetailInputs(els.fieldCategory.value, {}, false, true);
+  updateCharCounters();
 
   els.readonlyNotice.classList.add("hidden");
   els.btnSubmit.textContent = "등록";
@@ -235,6 +337,8 @@ function switchToCreateMode() {
 
 function populateDetailForm(report) {
   state.selectedReport = report;
+  state.isDirty = false;
+  resetDeleteConfirm();
   const editable = Boolean(report.editable);
 
   els.formTitle.textContent = `보고서 상세 · ID #${report.report_id}`;
@@ -257,12 +361,13 @@ function populateDetailForm(report) {
   els.fieldOverview.disabled = !editable;
   els.fieldContent.disabled = !editable;
 
-  renderDetailInputs(report.category_code, report.details || {}, !editable);
+  renderDetailInputs(report.category_code, report.details || {}, !editable, false);
+  updateCharCounters();
 
   els.readonlyNotice.classList.toggle("hidden", editable);
   els.btnSubmit.textContent = "수정 저장";
   els.btnSubmit.disabled = !editable;
-  els.btnDelete.classList.remove("hidden");
+  els.btnDelete.classList.toggle("hidden", !editable);
   els.btnDelete.disabled = !editable;
   els.btnReloadDetail.classList.remove("hidden");
 
@@ -283,7 +388,7 @@ async function loadSummary() {
 
     const allChip = document.createElement("button");
     allChip.type = "button";
-    allChip.className = `summary-chip ${state.categoryCode === "" ? "active" : ""}`;
+    allChip.className = `summary-chip tabular ${state.categoryCode === "" ? "active" : ""}`;
     const totalCount = data.rows.reduce((acc, r) => acc + r.report_count, 0);
     allChip.textContent = `전체 (${totalCount})`;
     allChip.addEventListener("click", () => {
@@ -298,7 +403,7 @@ async function loadSummary() {
     data.rows.forEach((row) => {
       const chip = document.createElement("button");
       chip.type = "button";
-      chip.className = `summary-chip ${state.categoryCode === row.category_code ? "active" : ""}`;
+      chip.className = `summary-chip tabular ${state.categoryCode === row.category_code ? "active" : ""}`;
       chip.textContent = `${row.category_code} (${row.report_count})`;
       chip.addEventListener("click", () => {
         state.categoryCode = row.category_code;
@@ -329,7 +434,7 @@ async function loadList() {
     els.listMeta.textContent = `총 ${data.total}건`;
 
     const totalPages = Math.max(1, Math.ceil(data.total / state.pageSize));
-    els.pageInfo.textContent = `${data.page} / ${totalPages} 페이지`;
+    els.pageInfo.textContent = `${data.page} / ${totalPages}`;
     els.btnPrevPage.disabled = data.page <= 1;
     els.btnNextPage.disabled = data.page >= totalPages;
 
@@ -347,15 +452,23 @@ async function loadList() {
         tr.classList.add("selected");
       }
 
+      const permClass = row.editable ? "perm-edit" : "perm-readonly";
+      const permText = row.editable ? "편집" : "전용";
+
       tr.innerHTML = `
-        <td>${row.report_id}</td>
+        <td class="tabular">${row.report_id}</td>
         <td>${row.category_code}</td>
-        <td></td>
-        <td>${row.revision}</td>
-        <td>${row.editable ? "가능" : "전용"}</td>
+        <td class="cell-title"></td>
+        <td class="cell-rev tabular">${row.revision}</td>
+        <td class="cell-edit"><span class="perm-tag ${permClass}">${permText}</span></td>
       `;
       tr.children[2].textContent = row.title;
-      tr.addEventListener("click", () => loadDetail(row.report_id));
+      tr.children[2].title = row.title;
+      tr.addEventListener("click", () => {
+        if (state.selectedReport && state.selectedReport.report_id === row.report_id) return;
+        if (!confirmDiscardIfDirty()) return;
+        loadDetail(row.report_id);
+      });
       els.reportTbody.appendChild(tr);
     });
   } catch (err) {
@@ -464,13 +577,21 @@ async function handleSubmit(event) {
     }
     await Promise.all([loadList(), loadSummary()]);
   } catch (err) {
-    showFeedback("error", err.message);
+    if (err.status === 409) {
+      els.btnReloadDetail.classList.add("btn-highlight");
+      showFeedback(
+        "error",
+        `${err.message}\n'최신 정보 다시 조회' 버튼으로 최신 revision을 불러온 뒤 다시 시도해 주세요.`
+      );
+    } else {
+      showFeedback("error", err.message);
+    }
   } finally {
     setBusy(false);
   }
 }
 
-async function handleDelete() {
+async function executeDelete() {
   if (state.isBusy || !state.selectedReport) return;
   if (!state.selectedReport.editable) {
     showFeedback("error", "조회 전용(editable=false) 보고서는 삭제할 수 없습니다.");
@@ -486,20 +607,30 @@ async function handleDelete() {
       `${API_BASE}/${report_id}?revision=${encodeURIComponent(revision)}`,
       { method: "DELETE" }
     );
-    switchToCreateMode();
+    switchToCreateMode(true);
     showFeedback("success", `HTTP ${status} · 보고서 #${data.report_id} 삭제 완료 (deleted=${data.deleted})`);
     await Promise.all([loadList(), loadSummary()]);
   } catch (err) {
+    if (err.status === 409) {
+      els.btnReloadDetail.classList.add("btn-highlight");
+    }
+    resetDeleteConfirm();
     showFeedback("error", err.message);
   } finally {
     setBusy(false);
   }
 }
 
-// 이벤트 바인딩
+// 폼 변경 감지 및 카운터 갱신
+els.reportForm.addEventListener("input", () => {
+  state.isDirty = true;
+  updateCharCounters();
+});
+
 els.fieldCategory.addEventListener("change", () => {
   if (!state.selectedReport) {
-    renderDetailInputs(els.fieldCategory.value, {}, false);
+    state.isDirty = true;
+    renderDetailInputs(els.fieldCategory.value, {}, false, true);
   }
 });
 
@@ -522,6 +653,12 @@ els.btnReset.addEventListener("click", () => {
   loadSummary();
 });
 
+els.selectPageSize.addEventListener("change", () => {
+  state.pageSize = Number(els.selectPageSize.value) || 10;
+  state.page = 1;
+  loadList();
+});
+
 els.btnPrevPage.addEventListener("click", () => {
   if (state.page > 1) {
     state.page -= 1;
@@ -537,9 +674,18 @@ els.btnNextPage.addEventListener("click", () => {
   }
 });
 
-els.btnNewReport.addEventListener("click", switchToCreateMode);
+els.btnNewReport.addEventListener("click", () => switchToCreateMode(false));
 els.reportForm.addEventListener("submit", handleSubmit);
-els.btnDelete.addEventListener("click", handleDelete);
+
+// 2단계 인라인 삭제 확인
+els.btnDelete.addEventListener("click", () => {
+  if (!state.selectedReport || !state.selectedReport.editable) return;
+  els.btnDelete.classList.add("hidden");
+  els.deleteConfirmGroup.classList.remove("hidden");
+});
+els.btnDeleteCancel.addEventListener("click", resetDeleteConfirm);
+els.btnDeleteConfirm.addEventListener("click", executeDelete);
+
 els.btnReloadDetail.addEventListener("click", () => {
   if (state.selectedReport) {
     loadDetail(state.selectedReport.report_id);
@@ -548,7 +694,7 @@ els.btnReloadDetail.addEventListener("click", () => {
 
 // 초기 로드
 initCategorySelects();
-switchToCreateMode();
+switchToCreateMode(true);
 loadSummary();
 loadList();
 
@@ -556,6 +702,6 @@ loadList();
  * 요약:
  * backend/app/api/reports.py의 라우트와 Pydantic 입출력 계약을 기반으로 구현한
  * Vanilla JS 기반 보고서 CRUD Frontend 스크립트입니다.
- * 목록/요약/검색/페이지네이션, 6종 카테고리별 동적 details 입력,
- * revision 기반 낙관적 잠금(수정/삭제), editable=false 조회 전용 보호 및 HTTP 오류 표시를 처리합니다.
+ * 목록/요약/검색/페이지 크기 및 이동, 6종 카테고리별 동적 details 입력(날짜 기본값 및 meeting_at 보조),
+ * 실시간 글자 수 카운터, 변경 유실 방지, 2단계 인라인 삭제 확인 및 409 충돌 복구 안내를 처리합니다.
  */

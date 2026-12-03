@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>보고서 CRUD · 실습 01</title>
+  <title>보고서 관리 시스템</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="container">
     <header class="page-header">
       <div>
-        <h1>보고서 CRUD 관리</h1>
-        <p class="subtitle">FastAPI Backend 소스코드 기반 Frontend (실습 01)</p>
+        <h1>보고서 관리 시스템</h1>
+        <p class="subtitle">FastAPI CRUD 연동 콘솔</p>
       </div>
       <div class="header-actions">
-        <button type="button" id="btn-new-report" class="btn btn-primary">+ 신규 등록</button>
+        <button type="button" id="btn-new-report" class="btn btn-primary">신규 보고서 작성</button>
       </div>
     </header>
 
     <section id="summary-bar" class="summary-bar" aria-label="카테고리별 요약">
-      <span class="muted">요약 불러오는 중...</span>
+      <span class="muted">요약을 불러오는 중...</span>
     </section>
 
     <section class="search-bar" aria-label="검색 및 필터">
@@ -31,10 +31,10 @@
           type="text"
           id="filter-keyword"
           maxlength="100"
-          placeholder="제목 또는 내용 키워드 검색..."
+          placeholder="제목 키워드 검색"
           aria-label="검색 키워드"
         />
-        <button type="submit" id="btn-search" class="btn btn-secondary">검색</button>
+        <button type="submit" id="btn-search" class="btn btn-secondary">조회</button>
         <button type="button" id="btn-reset" class="btn btn-ghost">초기화</button>
       </form>
     </section>
@@ -42,8 +42,8 @@
     <main class="workspace">
       <section class="panel list-panel" aria-label="보고서 목록">
         <div class="panel-header">
-          <h2>보고서 목록</h2>
-          <span id="list-meta" class="meta-text">총 0건</span>
+          <h2>목록</h2>
+          <span id="list-meta" class="meta-text tabular">총 0건</span>
         </div>
 
         <div id="list-status" class="status-inline hidden"></div>
@@ -52,11 +52,11 @@
           <table class="report-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>유형</th>
-                <th>제목</th>
-                <th>Rev</th>
-                <th>편집</th>
+                <th class="col-id">ID</th>
+                <th class="col-cat">유형</th>
+                <th class="col-title">제목</th>
+                <th class="col-rev">Rev</th>
+                <th class="col-edit">권한</th>
               </tr>
             </thead>
             <tbody id="report-tbody">
@@ -68,16 +68,26 @@
         </div>
 
         <div class="pagination">
-          <button type="button" id="btn-prev-page" class="btn btn-ghost" disabled>이전</button>
-          <span id="page-info" class="meta-text">1 / 1 페이지</span>
-          <button type="button" id="btn-next-page" class="btn btn-ghost" disabled>다음</button>
+          <div class="page-size-wrap">
+            <label for="select-page-size" class="meta-text">표시</label>
+            <select id="select-page-size" class="select-compact" aria-label="페이지당 건수">
+              <option value="10" selected>10건</option>
+              <option value="20">20건</option>
+              <option value="50">50건</option>
+            </select>
+          </div>
+          <div class="page-nav">
+            <button type="button" id="btn-prev-page" class="btn btn-ghost btn-sm" disabled>이전</button>
+            <span id="page-info" class="meta-text tabular">1 / 1</span>
+            <button type="button" id="btn-next-page" class="btn btn-ghost btn-sm" disabled>다음</button>
+          </div>
         </div>
       </section>
 
       <section class="panel detail-panel" aria-label="보고서 상세 및 입력">
         <div class="panel-header">
-          <h2 id="form-title">신규 보고서 등록</h2>
-          <span id="detail-badge" class="badge badge-new">NEW</span>
+          <h2 id="form-title">신규 보고서 작성</h2>
+          <span id="detail-badge" class="badge badge-new">작성 중</span>
         </div>
 
         <div id="feedback-banner" class="feedback hidden" role="status" aria-live="polite"></div>
@@ -85,24 +95,32 @@
         <form id="report-form" novalidate>
           <div class="form-row two-col">
             <div class="form-group">
-              <label for="field-category">유형 (category_code) *</label>
+              <div class="label-row">
+                <label for="field-category">유형 (category_code) *</label>
+              </div>
               <select id="field-category" name="category_code" required></select>
             </div>
             <div class="form-group">
-              <label for="field-author">작성자 (author) *</label>
+              <div class="label-row">
+                <label for="field-author">작성자 (author) *</label>
+                <span id="count-author" class="char-count tabular">0 / 100</span>
+              </div>
               <input
                 type="text"
                 id="field-author"
                 name="author"
                 maxlength="100"
                 required
-                placeholder="예: 교육용 실습"
+                placeholder="작성자명 입력"
               />
             </div>
           </div>
 
           <div class="form-group">
-            <label for="field-title">제목 (title) *</label>
+            <div class="label-row">
+              <label for="field-title">제목 (title) *</label>
+              <span id="count-title" class="char-count tabular">0 / 170</span>
+            </div>
             <input
               type="text"
               id="field-title"
@@ -114,19 +132,25 @@
           </div>
 
           <div class="form-group">
-            <label for="field-overview">개요 (overview, 10-1000자) *</label>
+            <div class="label-row">
+              <label for="field-overview">개요 (overview) *</label>
+              <span id="count-overview" class="char-count tabular">0 / 1000 (최소 10자)</span>
+            </div>
             <textarea
               id="field-overview"
               name="overview"
               rows="2"
               maxlength="1000"
               required
-              placeholder="핵심 요약 (최소 10자 이상)"
+              placeholder="핵심 요약 (공백 제외 최소 10자 이상)"
             ></textarea>
           </div>
 
           <div class="form-group">
-            <label for="field-content">본문 (content) *</label>
+            <div class="label-row">
+              <label for="field-content">본문 (content) *</label>
+              <span id="count-content" class="char-count tabular">0 / 20000</span>
+            </div>
             <textarea
               id="field-content"
               name="content"
@@ -143,12 +167,17 @@
           </fieldset>
 
           <div id="readonly-notice" class="readonly-notice hidden">
-            이 보고서는 조회 전용(editable=false)입니다. 수정 및 삭제할 수 없습니다.
+            이 보고서는 조회 전용(editable=false)입니다. 수정 및 삭제가 제한됩니다.
           </div>
 
           <div class="form-actions">
             <button type="submit" id="btn-submit" class="btn btn-primary">등록</button>
-            <button type="button" id="btn-delete" class="btn btn-danger hidden">삭제</button>
+            <button type="button" id="btn-delete" class="btn btn-danger-outline hidden">삭제</button>
+            <div id="delete-confirm-group" class="delete-confirm-group hidden">
+              <span class="confirm-text">삭제하시겠습니까?</span>
+              <button type="button" id="btn-delete-confirm" class="btn btn-danger btn-sm">삭제 확정</button>
+              <button type="button" id="btn-delete-cancel" class="btn btn-ghost btn-sm">취소</button>
+            </div>
             <button type="button" id="btn-reload-detail" class="btn btn-ghost hidden">최신 정보 다시 조회</button>
           </div>
         </form>
