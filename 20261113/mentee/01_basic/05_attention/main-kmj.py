@@ -23,7 +23,8 @@ def main():
     # 완료 확인: outputs/attention_report.json의 masked weights=0, row_sums=1을 확인합니다.
     # 주의: Softmax 이전 scores와 이후 weights를 구분하고, 행=Query·열=Key로 표시합니다.
     # BEGIN D20-05-B01
-    raise NotImplementedError("D20-05-B01: TODO를 완성하세요")
+    scores = q @ k.T / math.sqrt(q.shape[-1])
+    assert scores.shape == (3, 3)
     # END D20-05-B01
 
     # TODO D20-05-B02: 미래 Key를 차단하는 upper-triangle Causal Mask를 작성하세요.
@@ -31,7 +32,8 @@ def main():
     # 완료 확인: outputs/attention_report.json의 masked weights=0, row_sums=1을 확인합니다.
     # 주의: Softmax 이전 scores와 이후 weights를 구분하고, 행=Query·열=Key로 표시합니다.
     # BEGIN D20-05-B02
-    raise NotImplementedError("D20-05-B02: TODO를 완성하세요")
+    mask = torch.triu(torch.ones(3, 3, dtype=torch.bool), diagonal=1)
+    masked_scores = scores.masked_fill(mask, float("-inf"))
     # END D20-05-B02
 
     # TODO D20-05-B03: Score를 Softmax Weight로 바꾸고 Mask된 칸=0, 행 합=1을 확인하세요.
@@ -39,7 +41,10 @@ def main():
     # 완료 확인: outputs/attention_report.json의 masked weights=0, row_sums=1을 확인합니다.
     # 주의: Softmax 이전 scores와 이후 weights를 구분하고, 행=Query·열=Key로 표시합니다.
     # BEGIN D20-05-B03
-    raise NotImplementedError("D20-05-B03: TODO를 완성하세요")
+    weights = torch.softmax(masked_scores, dim=-1)
+    row_sums = weights.sum(dim=-1)
+    assert torch.allclose(row_sums, torch.ones(3), atol=1e-6)
+    assert torch.all(weights[mask] == 0)
     # END D20-05-B03
     plain_weights=torch.empty(0)
     diff=None
@@ -51,7 +56,19 @@ def main():
     # 완료 확인: outputs/attention_report.json의 masked weights=0, row_sums=1을 확인합니다.
     # 주의: Softmax 이전 scores와 이후 weights를 구분하고, 행=Query·열=Key로 표시합니다.
     # BEGIN D20-05-B04
-    raise NotImplementedError("D20-05-B04: TODO를 완성하세요")
+    output = weights @ v
+    write_json(HERE / "outputs" / "attention_report.json", {
+        "scores": scores.tolist(),
+        "causal_mask": mask.tolist(),
+        "weights": weights.tolist(),
+        "row_sums": row_sums.tolist(),
+        "output": output.tolist(),
+        "no_mask_weights": plain_weights.tolist(),
+        "masked_vs_unmasked_l1": diff,
+        "multi_head": head_weights,
+        "limits": interpretation_limit,
+    })
+    print("[05]", weights.round(decimals=2).tolist(), "row_sums", row_sums.tolist())
     # END D20-05-B04
 
 if __name__=="__main__":

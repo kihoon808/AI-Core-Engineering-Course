@@ -20,7 +20,8 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B01
-    raise NotImplementedError("D20-06-B01: TODO를 완성하세요")
+    prob = torch.softmax(logits, dim=0)
+    assert torch.isclose(prob.sum(), torch.tensor(1.0), atol=1e-6)
     # END D20-06-B01
 
     # TODO D20-06-B02: Temperature 0.5·1.0·2.0에서 확률 분포를 비교하세요.
@@ -28,7 +29,7 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B02
-    raise NotImplementedError("D20-06-B02: TODO를 완성하세요")
+    temperature_results = {str(t): torch.softmax(logits / t, dim=0).tolist() for t in (0.5, 1.0, 2.0)}
     # END D20-06-B02
 
     # TODO D20-06-B03: Greedy로 다음 Token 후보를 선택하고 학습/추론 차이를 기록하세요.
@@ -36,7 +37,13 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B03
-    raise NotImplementedError("D20-06-B03: TODO를 완성하세요")
+    selected_index = int(torch.argmax(prob).item())
+    selected_token = labels[selected_index]
+    training_vs_inference = {
+        "training": "정답 Token과 예측을 비교해 loss/backward/optimizer.step으로 파라미터 갱신",
+        "inference": "가중치를 갱신하지 않고 현재 문맥에서 다음 Token을 선택",
+        "autoregressive": "선택한 Token을 문맥에 추가하고 EOS/길이 제한까지 반복",
+    }
     # END D20-06-B03
     top_k={}
     sampled_index=None
@@ -50,7 +57,19 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B04
-    raise NotImplementedError("D20-06-B04: TODO를 완성하세요")
+    write_json(HERE / "outputs" / "inference_report.json", {
+        "logits": logits.tolist(),
+        "probs": prob.tolist(),
+        "temperature": temperature_results,
+        "greedy": {"index": selected_index, "token": selected_token},
+        "sampling": {"index": sampled_index, "token": sampled_token},
+        "top_k": top_k,
+        "top_p": top_p,
+        "training_vs_inference": training_vs_inference,
+        "training_step": training_check,
+        "kv_cache": kv_note,
+    })
+    print("[06]", selected_token, "probs", prob.round(decimals=3).tolist())
     # END D20-06-B04
 
 if __name__=="__main__":

@@ -20,9 +20,9 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B01
-    prob = torch.zeros_like(logits)  # TODO: torch.softmax(logits, dim=0)
-    # TODO: assert torch.isclose(prob.sum(), torch.tensor(1.0), atol=1e-6)
-    raise NotImplementedError("D20-06-B01: TODO를 완성하세요")
+    # Logit 벡터를 소프트맥스를 통해 확률 분포로 변환 (확률의 총합은 1.0)
+    prob = torch.softmax(logits, dim=0)
+    assert torch.isclose(prob.sum(), torch.tensor(1.0), atol=1e-6)
     # END D20-06-B01
 
     # TODO D20-06-B02: Temperature 0.5·1.0·2.0에서 확률 분포를 비교하세요.
@@ -30,10 +30,8 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B02
-    temperature_results = {}
-    for temperature in (0.5, 1.0, 2.0):
-        temperature_results[str(temperature)] = []  # TODO: softmax(logits/temperature) 결과
-    raise NotImplementedError("D20-06-B02: TODO를 완성하세요")
+    # Temperature 스케일링: T < 1.0은 확률 첨예화(집중), T > 1.0은 확률 평탄화(다양성)
+    temperature_results = {str(t): torch.softmax(logits / t, dim=0).tolist() for t in (0.5, 1.0, 2.0)}
     # END D20-06-B02
 
     # TODO D20-06-B03: Greedy로 다음 Token 후보를 선택하고 학습/추론 차이를 기록하세요.
@@ -41,14 +39,14 @@ def main():
     # 완료 확인: outputs/inference_report.json의 확률합=1과 T별 확률 변화·후보를 확인합니다.
     # 주의: Logit은 확률이 아니며 학습과 추론에서 parameter 변화 여부가 다릅니다.
     # BEGIN D20-06-B03
-    selected_index = -1    # TODO: int(torch.argmax(prob).item())
-    selected_token = ""     # TODO: labels[selected_index]
+    # 가장 높은 확률을 갖는 토큰을 결정론적으로 선택 (Greedy Decoding)
+    selected_index = int(torch.argmax(prob).item())
+    selected_token = labels[selected_index]
     training_vs_inference = {
-        "training": "",       # TODO: loss·backward·파라미터 업데이트
-        "inference": "",      # TODO: 가중치를 바꾸지 않고 다음 Token 예측
-        "autoregressive": "", # TODO: 생성 Token을 다시 문맥에 추가
+        "training": "정답 Token과 예측을 비교해 loss/backward/optimizer.step으로 파라미터 갱신",
+        "inference": "가중치를 갱신하지 않고 현재 문맥에서 다음 Token을 선택",
+        "autoregressive": "선택한 Token을 문맥에 추가하고 EOS/길이 제한까지 반복",
     }
-    raise NotImplementedError("D20-06-B03: TODO를 완성하세요")
     # END D20-06-B03
     top_k={}
     sampled_index=None
@@ -64,7 +62,7 @@ def main():
     # BEGIN D20-06-B04
     report = {
         "logits": logits.tolist(),
-        "probs": [],          # TODO: prob.tolist()
+        "probs": prob.tolist(),
         "temperature": temperature_results,
         "greedy": {"index": selected_index, "token": selected_token},
         "sampling": {"index": sampled_index, "token": sampled_token},
@@ -75,7 +73,7 @@ def main():
         "kv_cache": kv_note,
     }
     write_json(HERE / "outputs" / "inference_report.json", report)
-    raise NotImplementedError("D20-06-B04: TODO를 완성하세요")
+    print("[06]", selected_token, "probs", prob.round(decimals=3).tolist())
     # END D20-06-B04
 
 if __name__=="__main__":

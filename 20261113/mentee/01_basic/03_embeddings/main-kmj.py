@@ -23,7 +23,8 @@ def main():
     # 완료 확인: outputs/cosine_report.json, vectors.png를 확인합니다.
     # 주의: 수치 비교는 모델의 문장 의미 이해나 RAG 정확성 평가가 아닙니다.
     # BEGIN D20-03-B01
-    raise NotImplementedError("D20-03-B01: TODO를 완성하세요")
+    s_ab = cosine(coords["A"], coords["B"])
+    s_ac = cosine(coords["A"], coords["C"])
     # END D20-03-B01
 
     # TODO D20-03-B02: 점수의 부호·범위를 보고 어느 벡터 방향이 유사한지 판별하세요.
@@ -31,7 +32,11 @@ def main():
     # 완료 확인: outputs/cosine_report.json, vectors.png를 확인합니다.
     # 주의: 수치 비교는 모델의 문장 의미 이해나 RAG 정확성 평가가 아닙니다.
     # BEGIN D20-03-B02
-    raise NotImplementedError("D20-03-B02: TODO를 완성하세요")
+    interpretation = {
+        "A_B": "방향이 비슷함" if s_ab > 0.9 else "차이 있음",
+        "A_C": "반대 방향" if s_ac < -0.99 else "차이 있음",
+        "note": "코사인이 높다는 사실만으로 RAG 답변의 사실성을 보장하지 않는다",
+    }
     # END D20-03-B02
     ranked = []
     matrix=torch.tensor(list(coords.values()),dtype=torch.float32)
@@ -45,7 +50,30 @@ def main():
     # 완료 확인: outputs/cosine_report.json, vectors.png를 확인합니다.
     # 주의: 수치 비교는 모델의 문장 의미 이해나 RAG 정확성 평가가 아닙니다.
     # BEGIN D20-03-B03
-    raise NotImplementedError("D20-03-B03: TODO를 완성하세요")
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for label, (x, y) in coords.items():
+        ax.scatter(x, y, s=70)
+        ax.annotate(label, (x, y), xytext=(5, 5), textcoords="offset points")
+    ax.set(xlabel="x1", ylabel="x2", title="Educational 2D vectors")
+    ax.axhline(0, lw=0.6)
+    ax.axvline(0, lw=0.6)
+    ax.grid(alpha=0.2)
+    fig.tight_layout()
+    (HERE / "outputs").mkdir(exist_ok=True)
+    fig.savefig(HERE / "outputs" / "vectors.png", dpi=125)
+    plt.close(fig)
+
+    write_json(HERE / "outputs" / "cosine_report.json", {
+        "vectors": coords,
+        "cosine": {"AB": s_ab, "AC": s_ac},
+        "interpretation": interpretation,
+        "ranked": ranked,
+        "shapes": shapes,
+        "token_shape": token_shape,
+        "pooled_shape": pooled_shape,
+        "limitations": limitations,
+    })
+    print(f"[03] AB={s_ab:.4f} AC={s_ac:.4f}, shape={shapes['matrix']}")
     # END D20-03-B03
 
 if __name__=="__main__":

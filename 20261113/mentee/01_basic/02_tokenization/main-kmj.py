@@ -16,7 +16,17 @@ def main():
     # 완료 확인: outputs/token_report.json 의 tokens·ids·count·mask·budget 값을 확인합니다.
     # 주의: ToyTokenizer는 실제 서브워드 토크나이저가 아니며 임의 모델의 Token 수를 대표하지 않습니다.
     # BEGIN D20-02-B01
-    raise NotImplementedError("D20-02-B01: TODO를 완성하세요")
+    rows = []
+    for item in DATA:
+        record = tok.encode(item["content"])
+        rows.append({
+            "id": item["id"],
+            "text": item["content"],
+            "tokens": record["tokens"],
+            "ids": record["input_ids"],
+            "count": record["valid_length"],
+            "special_count": 2,
+        })
     # END D20-02-B01
 
     # TODO D20-02-B02: 길이가 다른 두 입력을 Padding하고 attention_mask의 0/1을 확인하세요.
@@ -24,7 +34,9 @@ def main():
     # 완료 확인: outputs/token_report.json 의 tokens·ids·count·mask·budget 값을 확인합니다.
     # 주의: ToyTokenizer는 실제 서브워드 토크나이저가 아니며 임의 모델의 Token 수를 대표하지 않습니다.
     # BEGIN D20-02-B02
-    raise NotImplementedError("D20-02-B02: TODO를 완성하세요")
+    batch = tok.batch(["AI", "FastAPI와 PostgreSQL"])
+    assert len(batch[0]["input_ids"]) == len(batch[1]["input_ids"])
+    assert all(len(b["input_ids"]) == len(b["attention_mask"]) for b in batch)
     # END D20-02-B02
 
     # TODO D20-02-B03: PPT 문맥 예시(300+1200+2000+150, 출력 예약 850)의 합과 남는 예산을 계산하세요.
@@ -32,7 +44,7 @@ def main():
     # 완료 확인: outputs/token_report.json 의 tokens·ids·count·mask·budget 값을 확인합니다.
     # 주의: ToyTokenizer는 실제 서브워드 토크나이저가 아니며 임의 모델의 Token 수를 대표하지 않습니다.
     # BEGIN D20-02-B03
-    raise NotImplementedError("D20-02-B03: TODO를 완성하세요")
+    budget = context_budget(5000, {"system": 300, "history": 1200, "evidence": 2000, "user": 150}, 850)
     # END D20-02-B03
     trunc_cases = {}
     batch_report = []
@@ -45,7 +57,19 @@ def main():
     # 완료 확인: outputs/token_report.json 의 tokens·ids·count·mask·budget 값을 확인합니다.
     # 주의: ToyTokenizer는 실제 서브워드 토크나이저가 아니며 임의 모델의 Token 수를 대표하지 않습니다.
     # BEGIN D20-02-B04
-    raise NotImplementedError("D20-02-B04: TODO를 완성하세요")
+    result = {
+        "tokenizer_kind": "교육용 regex·고정 어휘표 (사전학습 모델이 아님)",
+        "records": rows,
+        "batch": batch,
+        "budget": budget,
+        "truncation": trunc_cases,
+        "batch_report": batch_report,
+        "language_comparison": mixed_rows,
+        "overflow_budget": small_budget,
+        "policy": policy,
+    }
+    write_json(HERE / "outputs" / "token_report.json", result)
+    print("[02]", [(x["id"], x["count"]) for x in rows], "remaining", budget["remaining"])
     # END D20-02-B04
 
 if __name__=="__main__":

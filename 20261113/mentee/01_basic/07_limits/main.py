@@ -26,18 +26,18 @@ def main():
     # 완료 확인: outputs/review.json, review.md에서 사실 불일치/형식 누락/근거 누락을 확인합니다.
     # 주의: 사전 설계된 규칙 기반 점검이며 실제 생성형 AI의 진위 판정기가 아닙니다.
     # BEGIN D20-07-B01
+    # 사전 정의된 검증 규칙에 따라 답변 오류 유형 분류
     issues = []
     for case in CASES:
         if "sources" not in case:
-            kind = ""  # TODO: 필수 필드 자체가 없으면 "format"
+            kind = "format"  # 필수 필드 sources가 누락된 형식 오류
         elif not case["sources"]:
-            kind = ""  # TODO: 출처 목록이 비어 있으면 "evidence"
+            kind = "evidence"  # 출처 목록이 비어 있는 근거 결여 오류
         elif case["answer"] != case["source"]:
-            kind = ""  # TODO: 제공 원본과 내용이 다르면 "factual_mismatch"
+            kind = "factual_mismatch"  # 정답 원본과 주장이 일치하지 않는 사실 불일치
         else:
             kind = "ok"
         issues.append({"id": case["id"], "kind": kind})
-    raise NotImplementedError("D20-07-B01: TODO를 완성하세요")
     # END D20-07-B01
 
     # TODO D20-07-B02: 사실성·형식·근거 검증을 서로 다른 검사라고 설명하세요.
@@ -46,11 +46,10 @@ def main():
     # 주의: 사전 설계된 규칙 기반 점검이며 실제 생성형 AI의 진위 판정기가 아닙니다.
     # BEGIN D20-07-B02
     explanations = {
-        "format": "",           # TODO: JSON에 필수 필드가 있는지
-        "evidence": "",         # TODO: 출처의 존재·적절성
-        "factual_mismatch": "", # TODO: 확인된 원본과 주장의 불일치
+        "format": "JSON/응답에 필수 필드가 존재하는지 보는 구조 검증",
+        "evidence": "인용·출처 정보가 있는지와 적절한 근거인지 구분",
+        "factual_mismatch": "주장과 승인된 정답/원본이 모순되는지 사람·검증 규칙으로 확인",
     }
-    raise NotImplementedError("D20-07-B02: TODO를 완성하세요")
     # END D20-07-B02
     mitigation={}
     additional_checks=[]
@@ -69,14 +68,23 @@ def main():
         "checks": additional_checks,
         "agent_case": agent_case,
         "trust_rules": trust_rules,
-        "disclaimer": "교육용 규칙이며 실제 LLM 사실성 자동 판정 아님",
+        "disclaimer": "예상 문제 유형을 분류한 수업용 규칙이며 실제 LLM 사실성 자동 판정이 아님",
     }
     write_json(HERE / "outputs" / "review.json", report)
-    lines = ["# LLM 답변 검증 결과", "", "교육용 사례의 분류 결과", ""]
-    lines += []  # TODO: issues를 순회하여 F01~F03의 kind를 한 줄씩 기록
-    lines += ["", "## 플랫폼 연결", ""]  # TODO: FastAPI·DB·RAG·Agent의 역할 기록
+    lines = [
+        "# LLM 답변 실패·검증 결과",
+        "",
+        "이 결과는 사전 정의된 수업용 예시를 사용했습니다.",
+        "",
+    ]
+    lines += [f"- {row['id']}: {row['kind']}" for row in issues]
+    lines += [
+        "",
+        "## 플랫폼 연결",
+        "FastAPI: 입력·출력 계약 / PostgreSQL: 원본 / RAG: 검색 근거 / Agent: 도구 권한(후속)",
+    ]
     write_md(HERE / "outputs" / "review.md", "\n".join(lines) + "\n")
-    raise NotImplementedError("D20-07-B03: TODO를 완성하세요")
+    print("[07]", [(r["id"], r["kind"]) for r in issues])
     # END D20-07-B03
 
 if __name__=="__main__":

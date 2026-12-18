@@ -26,7 +26,17 @@ def main():
     # 완료 확인: outputs/review.json, review.md에서 사실 불일치/형식 누락/근거 누락을 확인합니다.
     # 주의: 사전 설계된 규칙 기반 점검이며 실제 생성형 AI의 진위 판정기가 아닙니다.
     # BEGIN D20-07-B01
-    raise NotImplementedError("D20-07-B01: TODO를 완성하세요")
+    issues = []
+    for case in CASES:
+        if "sources" not in case:
+            kind = "format"
+        elif not case["sources"]:
+            kind = "evidence"
+        elif case["answer"] != case["source"]:
+            kind = "factual_mismatch"
+        else:
+            kind = "ok"
+        issues.append({"id": case["id"], "kind": kind})
     # END D20-07-B01
 
     # TODO D20-07-B02: 사실성·형식·근거 검증을 서로 다른 검사라고 설명하세요.
@@ -34,7 +44,11 @@ def main():
     # 완료 확인: outputs/review.json, review.md에서 사실 불일치/형식 누락/근거 누락을 확인합니다.
     # 주의: 사전 설계된 규칙 기반 점검이며 실제 생성형 AI의 진위 판정기가 아닙니다.
     # BEGIN D20-07-B02
-    raise NotImplementedError("D20-07-B02: TODO를 완성하세요")
+    explanations = {
+        "format": "JSON/응답에 필수 필드가 존재하는지 보는 구조 검증",
+        "evidence": "인용·출처 정보가 있는지와 적절한 근거인지 구분",
+        "factual_mismatch": "주장과 승인된 정답/원본이 모순되는지 사람·검증 규칙으로 확인",
+    }
     # END D20-07-B02
     mitigation={}
     additional_checks=[]
@@ -46,7 +60,29 @@ def main():
     # 완료 확인: outputs/review.json, review.md에서 사실 불일치/형식 누락/근거 누락을 확인합니다.
     # 주의: 사전 설계된 규칙 기반 점검이며 실제 생성형 AI의 진위 판정기가 아닙니다.
     # BEGIN D20-07-B03
-    raise NotImplementedError("D20-07-B03: TODO를 완성하세요")
+    write_json(HERE / "outputs" / "review.json", {
+        "classification": issues,
+        "definitions": explanations,
+        "mitigation": mitigation,
+        "checks": additional_checks,
+        "agent_case": agent_case,
+        "trust_rules": trust_rules,
+        "disclaimer": "예상 문제 유형을 분류한 수업용 규칙이며 실제 LLM 사실성 자동 판정이 아님",
+    })
+    lines = [
+        "# LLM 답변 실패·검증 결과",
+        "",
+        "이 결과는 사전 정의된 수업용 예시를 사용했습니다.",
+        "",
+    ]
+    lines += [f"- {row['id']}: {row['kind']}" for row in issues]
+    lines += [
+        "",
+        "## 플랫폼 연결",
+        "FastAPI: 입력·출력 계약 / PostgreSQL: 원본 / RAG: 검색 근거 / Agent: 도구 권한(후속)",
+    ]
+    write_md(HERE / "outputs" / "review.md", "\n".join(lines) + "\n")
+    print("[07]", [(r["id"], r["kind"]) for r in issues])
     # END D20-07-B03
 
 if __name__=="__main__":

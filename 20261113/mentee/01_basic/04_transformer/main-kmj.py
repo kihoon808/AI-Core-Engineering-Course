@@ -19,7 +19,10 @@ def main():
     # 완료 확인: outputs/transformer_report.json의 입력·출력 shape가 (2,5,8)인지 확인합니다.
     # 주의: EncoderLayer를 Decoder 기반 LLM 완성본과 혼동하지 않습니다.
     # BEGIN D20-04-B01
-    raise NotImplementedError("D20-04-B01: TODO를 완성하세요")
+    embedding = nn.Embedding(num_embeddings=16, embedding_dim=8)
+    x = embedding(token_ids)
+    id_shape = list(token_ids.shape)
+    emb_shape = list(x.shape)
     # END D20-04-B01
 
     # TODO D20-04-B02: EncoderLayer(d_model=8,nhead=2)로 전달하고 shape 보존을 검증하세요.
@@ -27,7 +30,15 @@ def main():
     # 완료 확인: outputs/transformer_report.json의 입력·출력 shape가 (2,5,8)인지 확인합니다.
     # 주의: EncoderLayer를 Decoder 기반 LLM 완성본과 혼동하지 않습니다.
     # BEGIN D20-04-B02
-    raise NotImplementedError("D20-04-B02: TODO를 완성하세요")
+    layer = nn.TransformerEncoderLayer(
+        d_model=8, nhead=2, dim_feedforward=16, batch_first=True, dropout=0.0
+    )
+    layer.eval()
+    pad_mask = (token_ids == 0)
+    with torch.no_grad():
+        y = layer(x, src_key_padding_mask=pad_mask)
+    assert x.shape == y.shape
+    out_shape = list(y.shape)
     # END D20-04-B02
     components={"attention":"토큰 간 정보","ffn":"특징 변환","shape":out_shape}
     padding_positions=[]
@@ -42,7 +53,20 @@ def main():
     # 완료 확인: outputs/transformer_report.json의 입력·출력 shape가 (2,5,8)인지 확인합니다.
     # 주의: EncoderLayer를 Decoder 기반 LLM 완성본과 혼동하지 않습니다.
     # BEGIN D20-04-B03
-    raise NotImplementedError("D20-04-B03: TODO를 완성하세요")
+    write_json(HERE / "outputs" / "transformer_report.json", {
+        "ids": id_shape,
+        "embedding": emb_shape,
+        "encoder_output": out_shape,
+        "pad_key_mask": pad_mask.tolist(),
+        "padding_positions": padding_positions,
+        "padding_output_abs_sum": pad_values,
+        "padding_note": padding_note,
+        "components": components,
+        "bad_head_rejected": head_divisibility_error,
+        "extra_shapes": extra_shapes,
+        "architecture_note": architecture_note,
+    })
+    print("[04]", id_shape, "=>", emb_shape, "=>", out_shape)
     # END D20-04-B03
 
 if __name__=="__main__":

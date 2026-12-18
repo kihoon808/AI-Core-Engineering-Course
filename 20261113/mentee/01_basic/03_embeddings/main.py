@@ -23,9 +23,9 @@ def main():
     # 완료 확인: outputs/cosine_report.json, vectors.png를 확인합니다.
     # 주의: 수치 비교는 모델의 문장 의미 이해나 RAG 정확성 평가가 아닙니다.
     # BEGIN D20-03-B01
-    s_ab = 0.0  # TODO: cosine(coords["A"], coords["B"])
-    s_ac = 0.0  # TODO: cosine(coords["A"], coords["C"])
-    raise NotImplementedError("D20-03-B01: TODO를 완성하세요")
+    # A-B 및 A-C 벡터 간의 코사인 유사도(Cosine Similarity) 계산
+    s_ab = cosine(coords["A"], coords["B"])  # 약 0.9701 (거의 동일한 방향)
+    s_ac = cosine(coords["A"], coords["C"])  # -1.0 (정반대 방향)
     # END D20-03-B01
 
     # TODO D20-03-B02: 점수의 부호·범위를 보고 어느 벡터 방향이 유사한지 판별하세요.
@@ -33,12 +33,12 @@ def main():
     # 완료 확인: outputs/cosine_report.json, vectors.png를 확인합니다.
     # 주의: 수치 비교는 모델의 문장 의미 이해나 RAG 정확성 평가가 아닙니다.
     # BEGIN D20-03-B02
+    # 유사도 수치 범위를 통한 방향 해석 (1.0에 가까우면 유사 방향, -1.0이면 정반대 방향)
     interpretation = {
-        "A_B": "",  # TODO: s_ab의 방향 해석 (힌트: 1에 가까운가?)
-        "A_C": "",  # TODO: s_ac의 방향 해석 (힌트: -1에 가까운가?)
-        "note": "유사도 점수만으로 답변의 사실성을 보장하지 않는다",
+        "A_B": "방향이 비슷함" if s_ab > 0.9 else "차이 있음",
+        "A_C": "반대 방향" if s_ac < -0.99 else "차이 있음",
+        "note": "코사인이 높다는 사실만으로 RAG 답변의 사실성을 보장하지 않는다",
     }
-    raise NotImplementedError("D20-03-B02: TODO를 완성하세요")
     # END D20-03-B02
     ranked = []
     matrix=torch.tensor(list(coords.values()),dtype=torch.float32)
@@ -54,17 +54,20 @@ def main():
     # BEGIN D20-03-B03
     fig, ax = plt.subplots(figsize=(6, 4))
     for label, (x, y) in coords.items():
-        ax.scatter(x, y)  # 각 벡터를 점으로 표시
-        # TODO: ax.annotate(...)로 점 옆에 A/B/C 이름 표시
+        ax.scatter(x, y, s=70)  # 각 벡터를 점으로 표시
+        ax.annotate(label, (x, y), xytext=(5, 5), textcoords="offset points")  # 점 옆에 A/B/C 라벨링
     ax.set(xlabel="x1", ylabel="x2", title="Educational 2D vectors")
+    ax.axhline(0, lw=0.6)
+    ax.axvline(0, lw=0.6)
     ax.grid(alpha=0.2)
     fig.tight_layout()
     (HERE / "outputs").mkdir(exist_ok=True)
-    fig.savefig(HERE / "outputs" / "vectors.png")
+    fig.savefig(HERE / "outputs" / "vectors.png", dpi=125)
     plt.close(fig)
+
     write_json(HERE / "outputs" / "cosine_report.json", {
         "vectors": coords,
-        "cosine": {"AB": 0.0, "AC": 0.0},  # TODO: 계산한 s_ab와 s_ac
+        "cosine": {"AB": s_ab, "AC": s_ac},
         "interpretation": interpretation,
         "ranked": ranked,
         "shapes": shapes,
@@ -72,7 +75,7 @@ def main():
         "pooled_shape": pooled_shape,
         "limitations": limitations,
     })
-    raise NotImplementedError("D20-03-B03: TODO를 완성하세요")
+    print(f"[03] AB={s_ab:.4f} AC={s_ac:.4f}, shape={shapes['matrix']}")
     # END D20-03-B03
 
 if __name__=="__main__":
