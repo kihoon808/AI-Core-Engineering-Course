@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Report Agent · Basic 검증 콘솔</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --ok-bg: #ecfdf5;
+      --ok-text: #047857;
+      --err-bg: #fef2f2;
+      --err-text: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .health-badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .health-badge.ok { background: var(--ok-bg); color: var(--ok-text); border-color: #a7f3d0; }
+    .health-badge.err { background: var(--err-bg); color: var(--err-text); border-color: #fecaca; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .field { margin-bottom: 10px; }
+
+    button.btn {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button.btn:hover { background: #f1f5f9; }
+    button.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.btn.primary:hover { background: var(--primary-hover); }
+    button.btn.danger { color: var(--danger); border-color: #fecaca; }
+    button.btn.danger:hover { background: var(--err-bg); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
+    tr:hover td { background: #f8fafc; cursor: pointer; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    pre.json {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
+      overflow: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      max-height: 360px;
+      margin: 0;
+    }
+    .status-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Report Agent · Basic 검증 콘솔</h1>
+      <button id="healthBtn" class="health-badge" onclick="checkHealth()">Health 확인 중...</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('list', this)">1. 목록 / 조회</button>
+      <button class="tab-btn" onclick="switchTab('crud', this)">2. 등록 / 수정 / 삭제</button>
+      <button class="tab-btn" onclick="switchTab('search', this)">3. Hybrid 검색</button>
+      <button class="tab-btn" onclick="switchTab('ai', this)">4. LLM 요약 / Agent</button>
+    </div>
+
+    <!-- 1. 목록 / 조회 -->
+    <section id="tab-list" class="panel active">
+      <div class="card">
+        <h2>카테고리 (API-01)</h2>
+        <div id="categoryList" class="row">불러오는 중...</div>
+      </div>
+
+      <div class="card">
+        <h2>보고서 목록 검색 (API-04) & 단건 조회 (API-03)</h2>
+        <div class="row" style="margin-bottom: 12px;">
+          <input id="searchTitle" type="text" placeholder="제목 부분 검색 (예: 가중치)" style="max-width: 280px;" />
+          <input id="directId" type="number" placeholder="report_id 직접 조회" style="max-width: 160px;" />
+          <button class="btn primary" onclick="loadReports(0)">목록 검색</button>
+          <button class="btn" onclick="loadReportById()">ID 조회</button>
+        </div>
+        <div id="listMeta" class="status-line"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>카테고리</th><th>제목</th><th>Revision</th></tr>
+            </thead>
+            <tbody id="reportTableBody"></tbody>
+          </table>
+        </div>
+        <div class="row" style="margin-top: 10px; justify-content: space-between;">
+          <button id="prevBtn" class="btn" onclick="changePage(-1)">이전</button>
+          <button id="nextBtn" class="btn" onclick="changePage(1)">다음</button>
+        </div>
+      </div>
+
+      <div class="card" id="detailCard" style="display:none;">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <h2 style="margin:0;">보고서 상세</h2>
+          <div class="row">
+            <button class="btn" onclick="fillEditFromDetail()">수정 폼으로 불러오기</button>
+            <button class="btn danger" onclick="deleteCurrentReport()">삭제 (API-06)</button>
+          </div>
+        </div>
+        <pre id="detailJson" class="json"></pre>
+      </div>
+    </section>
+
+    <!-- 2. 등록 / 수정 / 삭제 -->
+    <section id="tab-crud" class="panel">
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px;">
+          <h2 style="margin:0;">보고서 등록 (API-02) / 수정 (API-05)</h2>
+          <button class="btn" onclick="fillSample()">예시 데이터 채우기</button>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>수정 대상 report_id (비워두면 신규 등록 POST)</label>
+            <input id="crudId" type="number" placeholder="신규 등록 시 비움" />
+          </div>
+          <div class="field">
+            <label>카테고리 (category_code)</label>
+            <select id="crudCategory" onchange="renderDetailFields()">
+              <option value="EXPERIMENT">EXPERIMENT</option>
+              <option value="DAILY_WORK">DAILY_WORK</option>
+              <option value="RESEARCH_PLAN">RESEARCH_PLAN</option>
+              <option value="DATA_PROCESSING">DATA_PROCESSING</option>
+              <option value="PROMPT">PROMPT</option>
+              <option value="MEETING">MEETING</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>제목 (title)</label><input id="crudTitle" type="text" /></div>
+          <div class="field"><label>작성자 (author)</label><input id="crudAuthor" type="text" /></div>
+        </div>
+        <div class="field"><label>개요 (overview, 10~1000자 · E5 벡터화 대상)</label><textarea id="crudOverview" style="min-height: 54px;"></textarea></div>
+        <div class="field"><label>본문 (content)</label><textarea id="crudContent"></textarea></div>
+        <div id="dynamicDetails" class="grid-2"></div>
+        <div class="row" style="margin-top: 8px;">
+          <button class="btn primary" onclick="submitCrud()">저장 실행 (POST / PUT)</button>
+          <button class="btn" onclick="clearCrud()">초기화</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>실행 결과</h2>
+        <pre id="crudResult" class="json">{}</pre>
+      </div>
+    </section>
+
+    <!-- 3. Hybrid 검색 -->
+    <section id="tab-search" class="panel">
+      <div class="card">
+        <h2>Keyword + Semantic Hybrid 검색 (API-07)</h2>
+        <div class="grid-2">
+          <div class="field"><label>검색어 (query)</label><input id="simQuery" type="text" value="가중치" /></div>
+          <div class="field">
+            <label>카테고리 필터 (선택)</label>
+            <select id="simCategory">
+              <option value="">전체</option>
+              <option value="EXPERIMENT">EXPERIMENT</option>
+              <option value="DAILY_WORK">DAILY_WORK</option>
+              <option value="RESEARCH_PLAN">RESEARCH_PLAN</option>
+              <option value="DATA_PROCESSING">DATA_PROCESSING</option>
+              <option value="PROMPT">PROMPT</option>
+              <option value="MEETING">MEETING</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn primary" onclick="runSimilarSearch()">유사도 검색 실행</button>
+      </div>
+      <div class="card">
+        <h2>검색 결과</h2>
+        <pre id="simResult" class="json">{}</pre>
+      </div>
+    </section>
+
+    <!-- 4. LLM 요약 / Agent -->
+    <section id="tab-ai" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>LLM 원문 요약 (API-08 · 유료 호출)</h2>
+          <div class="field"><label>대상 report_id</label><input id="sumId" type="number" value="1" /></div>
+          <div class="field"><label>최대 문장 수 (max_sentences)</label><input id="sumMax" type="number" value="3" min="1" max="10" /></div>
+          <button class="btn primary" onclick="runSummarize()">요약 실행</button>
+        </div>
+        <div class="card">
+          <h2>Agent Action Router (API-09)</h2>
+          <div class="field">
+            <label>Action</label>
+            <select id="agentAction">
+              <option value="get_report">get_report (report_id)</option>
+              <option value="find_report">find_report (query)</option>
+              <option value="summarize_report">summarize_report (report_id · 유료)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>report_id</label><input id="agentId" type="number" value="1" /></div>
+            <div class="field"><label>query</label><input id="agentQuery" type="text" value="가중치" /></div>
+          </div>
+          <button class="btn primary" onclick="runAgent()">Agent 실행</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>AI / Agent 응답</h2>
+        <pre id="aiResult" class="json">{}</pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentOffset = 0;
+    const pageLimit = 15;
+    let lastDetail = null;
+
+    const DETAIL_TEMPLATES = {
+      EXPERIMENT: [
+        ['experiment_date', '실험일 (YYYY-MM-DD)', '2026-11-20'],
+        ['hypothesis', '가설', '가중치 적용 시 소수 클래스 재현율이 개선된다'],
+        ['result_summary', '결과 요약', 'Macro-F1 및 재현율 비교 완료']
+      ],
+      DAILY_WORK: [
+        ['work_date', '업무일 (YYYY-MM-DD)', '2026-11-20'],
+        ['progress', '진행 내용', 'API 및 프론트엔드 검증 완료'],
+        ['blockers', '이슈 (선택)', '']
+      ],
+      RESEARCH_PLAN: [
+        ['research_goal', '연구 목표', 'Hybrid 검색 임계값 최적화'],
+        ['methodology', '연구 방법', '평가셋 기반 Precision/Recall 측정'],
+        ['target_date', '목표일 (YYYY-MM-DD)', '2026-12-20']
+      ],
+      DATA_PROCESSING: [
+        ['dataset_name', '데이터셋명', 'report_seed_v1'],
+        ['processing_steps', '처리 절차', '결측치 제거 및 정규화'],
+        ['quality_notes', '품질 비고 (선택)', '']
+      ],
+      PROMPT: [
+        ['purpose', '프롬프트 목적', '보고서 원문 기반 3문장 요약'],
+        ['prompt_text', '프롬프트 원문 (본문과 동일해야 함)', '주어진 보고서 원문만 근거로 요약하세요.']
+      ],
+      MEETING: [
+        ['meeting_at', '회의 시각 (ISO8601+TZ)', '2026-11-20T10:00:00+09:00'],
+        ['attendees', '참석자', '김연구, 이개발'],
+        ['decisions', '결정 사항', '검색 임계값 0.80 이상 검토']
+      ]
+    };
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      if (res.status === 204) return { status: 204, data: { deleted: true } };
+      const data = await res.json().catch(() => ({}));
+      return { status: res.status, data };
+    }
+
+    async function checkHealth() {
+      const el = document.getElementById('healthBtn');
+      try {
+        const { status, data } = await api('/health');
+        if (status === 200) {
+          el.className = 'health-badge ok';
+          el.textContent = `DB: ${data.db} · Vector: ${data.vector}`;
+        } else {
+          el.className = 'health-badge err';
+          el.textContent = `오류 (${status})`;
+        }
+      } catch {
+        el.className = 'health-badge err';
+        el.textContent = '서버 연결 실패';
+      }
+    }
+
+    async function loadCategories() {
+      const { status, data } = await api('/api/v1/categories');
+      const box = document.getElementById('categoryList');
+      if (status !== 200) { box.textContent = '카테고리 조회 실패'; return; }
+      box.innerHTML = data.items.map(c => `<span class="badge">${c.code} (${c.name})</span>`).join('');
+    }
+
+    async function loadReports(offset = 0) {
+      currentOffset = Math.max(0, offset);
+      const title = document.getElementById('searchTitle').value.trim();
+      const qs = new URLSearchParams({ limit: pageLimit, offset: currentOffset });
+      if (title) qs.set('title', title);
+      const { status, data } = await api('/api/v1/reports?' + qs.toString());
+      if (status !== 200) return;
+      document.getElementById('listMeta').textContent = `총 ${data.total}건 (현재 ${currentOffset + 1} ~ ${Math.min(currentOffset + pageLimit, data.total)})`;
+      document.getElementById('reportTableBody').innerHTML = data.items.map(r => `
+        <tr onclick="viewReport(${r.report_id})">
+          <td>${r.report_id}</td>
+          <td><span class="badge">${r.category_code}</span></td>
+          <td>${r.title}</td>
+          <td>v${r.revision}</td>
+        </tr>
+      `).join('');
+      document.getElementById('prevBtn').disabled = currentOffset === 0;
+      document.getElementById('nextBtn').disabled = currentOffset + pageLimit >= data.total;
+    }
+
+    function changePage(dir) { loadReports(currentOffset + dir * pageLimit); }
+
+    async function viewReport(id) {
+      const { status, data } = await api(`/api/v1/reports/${id}`);
+      const card = document.getElementById('detailCard');
+      card.style.display = 'block';
+      document.getElementById('detailJson').textContent = JSON.stringify(data, null, 2);
+      lastDetail = status === 200 ? data : null;
+    }
+
+    function loadReportById() {
+      const id = document.getElementById('directId').value;
+      if (id) viewReport(id);
+    }
+
+    async function deleteCurrentReport() {
+      if (!lastDetail) return;
+      if (!confirm(`report_id=${lastDetail.report_id} 보고서를 삭제하시겠습니까?`)) return;
+      const { status, data } = await api(`/api/v1/reports/${lastDetail.report_id}`, { method: 'DELETE' });
+      alert(status === 204 ? '삭제되었습니다 (204).' : JSON.stringify(data));
+      document.getElementById('detailCard').style.display = 'none';
+      lastDetail = null;
+      loadReports(currentOffset);
+    }
+
+    function renderDetailFields(values = {}) {
+      const cat = document.getElementById('crudCategory').value;
+      const box = document.getElementById('dynamicDetails');
+      box.innerHTML = DETAIL_TEMPLATES[cat].map(([key, label]) => `
+        <div class="field">
+          <label>${label} (${key})</label>
+          <input data-detail-key="${key}" type="text" value="${values[key] ?? ''}" />
+        </div>
+      `).join('');
+    }
+
+    function fillSample() {
+      const cat = document.getElementById('crudCategory').value;
+      document.getElementById('crudTitle').value = `[테스트] ${cat} 보고서`;
+      document.getElementById('crudAuthor').value = '조기훈';
+      document.getElementById('crudOverview').value = '프론트엔드 검증 콘솔에서 생성한 테스트 보고서 개요입니다.';
+      const content = cat === 'PROMPT' ? '주어진 보고서 원문만 근거로 요약하세요.' : '테스트 본문 내용입니다.';
+      document.getElementById('crudContent').value = content;
+      const vals = {};
+      DETAIL_TEMPLATES[cat].forEach(([k, _, def]) => vals[k] = def);
+      renderDetailFields(vals);
+    }
+
+    function fillEditFromDetail() {
+      if (!lastDetail) return;
+      document.getElementById('crudId').value = lastDetail.report_id;
+      document.getElementById('crudCategory').value = lastDetail.category_code;
+      document.getElementById('crudTitle').value = lastDetail.title;
+      document.getElementById('crudAuthor').value = lastDetail.author;
+      document.getElementById('crudOverview').value = lastDetail.overview;
+      document.getElementById('crudContent').value = lastDetail.content;
+      const vals = { ...lastDetail.details };
+      if (lastDetail.category_code === 'PROMPT') vals.prompt_text = lastDetail.content;
+      renderDetailFields(vals);
+      document.querySelectorAll('.tab-btn')[1].click();
+    }
+
+    function clearCrud() {
+      document.getElementById('crudId').value = '';
+      document.getElementById('crudTitle').value = '';
+      document.getElementById('crudAuthor').value = '';
+      document.getElementById('crudOverview').value = '';
+      document.getElementById('crudContent').value = '';
+      renderDetailFields();
+    }
+
+    async function submitCrud() {
+      const id = document.getElementById('crudId').value.trim();
+      const details = {};
+      document.querySelectorAll('[data-detail-key]').forEach(el => {
+        details[el.dataset.detailKey] = el.value;
+      });
+      const body = {
+        title: document.getElementById('crudTitle').value,
+        author: document.getElementById('crudAuthor').value,
+        overview: document.getElementById('crudOverview').value,
+        content: document.getElementById('crudContent').value,
+        details
+      };
+      if (!id) body.category_code = document.getElementById('crudCategory').value;
+      const { status, data } = await api(id ? `/api/v1/reports/${id}` : '/api/v1/reports', {
+        method: id ? 'PUT' : 'POST',
+        body: JSON.stringify(body)
+      });
+      document.getElementById('crudResult').textContent = JSON.stringify({ status, data }, null, 2);
+      if (status === 200 || status === 201) loadReports(0);
+    }
+
+    async function runSimilarSearch() {
+      const query = document.getElementById('simQuery').value;
+      const cat = document.getElementById('simCategory').value || null;
+      const { status, data } = await api('/api/v1/search/similar', {
+        method: 'POST',
+        body: JSON.stringify({ query, category_code: cat })
+      });
+      document.getElementById('simResult').textContent = JSON.stringify({ status, data }, null, 2);
+    }
+
+    async function runSummarize() {
+      const id = document.getElementById('sumId').value;
+      const max_sentences = Number(document.getElementById('sumMax').value);
+      document.getElementById('aiResult').textContent = 'LLM 요약 호출 중...';
+      const { status, data } = await api(`/api/v1/reports/${id}/summarize`, {
+        method: 'POST',
+        body: JSON.stringify({ style: 'brief', max_sentences })
+      });
+      document.getElementById('aiResult').textContent = JSON.stringify({ status, data }, null, 2);
+    }
+
+    async function runAgent() {
+      const action = document.getElementById('agentAction').value;
+      const body = { action };
+      if (action === 'find_report') body.query = document.getElementById('agentQuery').value;
+      else body.report_id = Number(document.getElementById('agentId').value);
+      document.getElementById('aiResult').textContent = 'Agent 실행 중...';
+      const { status, data } = await api('/api/v1/agent/run', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      document.getElementById('aiResult').textContent = JSON.stringify({ status, data }, null, 2);
+    }
+
+    checkHealth();
+    loadCategories();
+    loadReports(0);
+    renderDetailFields();
+  </script>
+</body>
+</html>

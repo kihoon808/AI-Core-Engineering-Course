@@ -24,9 +24,36 @@ def summarize(db:Session,rid:int):
 
 
 def run_agent(db:Session,body:dict)->dict:
-    """TODO B-14 · run_agent() — mentor와 동일한 함수 계약을 완성하세요."""
-    # TODO B-14: get_report/find_report/summarize_report 명시적 action을 허용하고 해당 도구만
-    # TODO B-14: 호출하세요. 필요한 인자가 없으면 422, Tool Calling은 Basic 범위에서 차단.
-    # 입력·반환형과 예외·상태코드는 요구사항 명세서/API 계약을 참조합니다.
-    # 정답 구현 후 아래 예외를 지우고 로직을 작성하세요.
-    raise NotImplementedError("B-14 · run_agent() TODO 미완성")
+    agent_mode=body.get('agent_mode')
+    action=body.get('action')
+    if agent_mode=='tool_calling':
+        raise DomainError(422,'VALIDATION_ERROR','Basic 단계에서는 tool_calling을 지원하지 않습니다.')
+    if action=='search_and_summarize' and not at_least('intermediate'):
+        raise DomainError(422,'VALIDATION_ERROR','Basic 단계에서는 search_and_summarize를 지원하지 않습니다.')
+    if action not in ('get_report','find_report','summarize_report'):
+        raise DomainError(422,'INVALID_ACTION','지원하지 않는 Agent action입니다.')
+
+    try:
+        if action=='get_report':
+            rid=body.get('report_id')
+            if not rid:
+                raise DomainError(422,'VALIDATION_ERROR','get_report에는 report_id가 필요합니다.')
+            data=repo.read_report(db,rid)
+            tools=['get_report']
+        elif action=='find_report':
+            query=body.get('query')
+            if not query:
+                raise DomainError(422,'VALIDATION_ERROR','find_report에는 query가 필요합니다.')
+            data=search_service.find_similar(db,query)
+            tools=['find_similar_report']
+        else:
+            rid=body.get('report_id')
+            if not rid:
+                raise DomainError(422,'VALIDATION_ERROR','summarize_report에는 report_id가 필요합니다.')
+            data=summarize(db,rid)
+            tools=['summarize_report']
+        record_run(action,'completed',len(tools))
+        return {'action':action,'status':'completed','tool_calls':tools,'data':data}
+    except Exception:
+        record_run(action or 'unknown','failed',0)
+        raise

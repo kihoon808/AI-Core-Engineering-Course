@@ -47,7 +47,11 @@ Postman의 형식 검사가 통과해도 관련 보고서를 골랐는지는 따
 
 | query | found/not_found | 반환 report_id·분류 | similarity·threshold | 관련/무관 판단 및 근거 |
 | --- | --- | --- | --- | --- |
-| 실행한 질문 | 실제 응답 | 실제 후보 또는 없음 | 실제 값 | 제목·원문 근거, 오탐 시 조치 |
+| 가중치 | found | 46 · DAILY_WORK | 0.8465 / 0.75 | 관련 (keyword_match=true, 제목 "검색어 가중치 테스트 케이스 정리") |
+| 결측치 | found | 91 · DATA_PROCESSING | 0.8493 / 0.75 | 관련 (keyword_match=true, 제목 "고객 요청 데이터 결측치 처리") |
+| 회의 결정 | found | 80 · RESEARCH_PLAN | 0.8680 / 0.75 | 관련 (keyword_match=true, 제목 "회의 결정 사항 자동 추출 연구") |
+| 프롬프트 버전 | found | 86 · RESEARCH_PLAN | 0.8642 / 0.75 | 관련 (keyword_match=true, 제목 "프롬프트 버전 자동 회귀 평가") |
+| 화성의 낙타 전용 미용실 | found (오탐) | 45 · DAILY_WORK | 0.7908 / 0.75 | 무관 오탐 (keyword_match=false, "테스트용 기초 데이터 180건 검수"). E5-small의 한국어 문장 간 기본 코사인 유사도가 높아 0.75 임계값을 초과함. `SEARCH_MIN_SIMILARITY`를 0.82 수준으로 상향 보정 권장 |
 
 **마지막 연결 시연:** API-07에서 찾은 ID로 API-03을 조회한 뒤, 같은 ID를 API-08 요약 URL에 넣습니다. 요약 응답의 `report_id`와 `source_revision`이 방금 조회한 ID·revision과 같은지 확인합니다. 검색이 `not_found`이면 요약을 호출하지 않습니다. Basic에 새 자동 연결 API를 만들 필요는 없습니다.
 

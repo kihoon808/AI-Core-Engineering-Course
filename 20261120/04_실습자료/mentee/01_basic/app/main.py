@@ -1,6 +1,7 @@
 """보고서 처리 Agent 애플리케이션 진입점. 실행: python -m app.main"""
+from pathlib import Path
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 from app.api import reports,search,agent
 from app.db.session import get_session_factory
@@ -34,6 +35,10 @@ if at_least('intermediate'):
         # 잘못된 입력 원문·API 키·인증 값 등을 응답에 그대로 넣지 않습니다.
         return JSONResponse(status_code=422,
           content={'error':{'code':'VALIDATION_ERROR','message':'요청 값을 확인하세요.','details':{}}})
+
+@app.get('/', include_in_schema=False)
+def ui_index():
+    return FileResponse(Path(__file__).resolve().parents[1] / 'frontend' / 'index.html')
 
 @app.get('/health',tags=['System'])
 def health():

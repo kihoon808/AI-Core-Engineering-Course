@@ -12,13 +12,40 @@ from app.core.config import settings
 
 
 def index_overviews():
-    """TODO B-10 · index_overviews() — mentor와 동일한 함수 계약을 완성하세요."""
-    # TODO B-10: seed 적재 후 reports의 overview/revision을 읽어 실제 E5 passage 벡터를 batch
-    # TODO B-10: 처리하세요. report_embeddings report_id PK를 기준으로 1행 유지,
-    # TODO B-10: indexed_revision/overview_hash/ready를 갱신하고 180개를 확인하세요.
-    # 입력·반환형과 예외·상태코드는 요구사항 명세서/API 계약을 참조합니다.
-    # 정답 구현 후 아래 예외를 지우고 로직을 작성하세요.
-    raise NotImplementedError("B-10 · index_overviews() TODO 미완성")
+    with get_session_factory()() as db:
+        reports=db.execute(select(Report).order_by(Report.report_id.asc())).scalars().all()
+        if not reports:
+            print('색인할 보고서가 없습니다.')
+            return 0
+        batch_size=32
+        now=datetime.now(timezone.utc)
+        total=0
+        for i in range(0,len(reports),batch_size):
+            batch=reports[i:i+batch_size]
+            vectors=emb.encode([r.overview for r in batch],kind='passage')
+            for r,vec in zip(batch,vectors):
+                ohash=emb.overview_hash(r.overview)
+                existing=db.get(ReportEmbedding,r.report_id)
+                if existing is None:
+                    db.add(ReportEmbedding(
+                        report_id=r.report_id,
+                        embedding=vec,
+                        model_name=settings.embedding_model,
+                        overview_hash=ohash,
+                        indexed_revision=r.revision,
+                        indexed_at=now,
+                    ))
+                else:
+                    existing.embedding=vec
+                    existing.model_name=settings.embedding_model
+                    existing.overview_hash=ohash
+                    existing.indexed_revision=r.revision
+                    existing.indexed_at=now
+                r.index_status='ready'
+                total+=1
+        db.commit()
+        print(f'초기 개요 일괄 색인 완료: {total}건 ({settings.embedding_model})')
+        return total
 
 def main():
     """실행 진입점: 실제 적재 절차는 index_overviews()에서 수행합니다."""
