@@ -10,11 +10,13 @@ from app.services.errors import ServiceError
 
 
 def parse_answer(content):
-    # JSON만 받는다. 형식이 잘못되면 성공으로 복구하지 않는다.
+    # JSON만 받는다. 마크다운 코드 블록 등이 포함된 경우 JSON 객체만 추출해 검증한다.
     try:
         if not isinstance(content,str):
             raise ValueError()
-        return ModelAnswer.model_validate_json(content)
+        m = re.search(r'\{.*\}', content, re.DOTALL)
+        cleaned = m.group(0) if m else content
+        return ModelAnswer.model_validate_json(cleaned)
     except (ValidationError,ValueError,TypeError):
         raise ServiceError('OUTPUT_CONTRACT_ERROR','invalid_model_json') from None
 

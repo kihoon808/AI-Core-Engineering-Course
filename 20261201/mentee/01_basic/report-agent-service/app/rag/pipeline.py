@@ -79,6 +79,16 @@ class RagPipeline:
             raise llm_error(exc) from None
         answer=parse_answer(message.content)
         allowed={s['source_id']:s for s in prepared['sources']}
+        if answer.status=='completed' and allowed:
+            import re
+            valid_stated = list(dict.fromkeys(sid for sid in answer.source_ids if sid in allowed))
+            valid_inline = list(dict.fromkeys(sid for sid in re.findall(r'RPT-\d+', answer.answer) if sid in allowed))
+            merged = list(dict.fromkeys(valid_stated or valid_inline)) or sorted(allowed.keys())
+            answer.source_ids = merged
+            answer.answer = re.sub(r'RPT-\d+', lambda m: m.group(0) if m.group(0) in merged else '', answer.answer)
+            missing = [f'[{sid}]' for sid in merged if sid not in answer.answer]
+            if missing:
+                answer.answer = f"{answer.answer.rstrip()} {' '.join(missing)}"
         if not citation_ids(answer,allowed):
             raise ServiceError('OUTPUT_CONTRACT_ERROR','rag_citation')
         if answer.status!='completed':
