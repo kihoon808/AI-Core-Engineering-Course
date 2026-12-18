@@ -113,6 +113,15 @@ p04_runs/
 /test.py
 20261026/01_기본필수/test.py
 20261028/test.py
+/PORTFOLIO.md
+/RETROSPECTIVE_2WEEKS_20261123.md
+/agy-api.cmd
+/install_pgvector.cmd
+/requirements_.*.txt
+/requirements_.venv.txt
+/requirements_.backendenv.txt
+/requirements_.gpuvenv.txt
+/verify_pgvector.py
 
 # ==========================================
 # OS Generated Files
