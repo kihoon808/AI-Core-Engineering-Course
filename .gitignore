@@ -1,29 +1,116 @@
+# ==========================================
 # Python Virtual Environments
+# 파이썬 가상환경
+# ==========================================
 .venv/
 .backendenv/
+.gpuvenv/
 myvenv/
 venv/
 env/
 ENV/
 
-# Python Cache & Bytecode
+# ==========================================
+# Python Cache, Bytecode & Test/Lint Caches
+# ==========================================
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
-*.joblib
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
 
+# ==========================================
+# Node / Frontend Artifacts
+# ==========================================
+node_modules/
+.next/
+.nuxt/
+
+# ==========================================
+# ML / DL Models, Caches & Media Outputs
+# ==========================================
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.h5
+*.safetensors
+*.joblib
+*.pkl
+*.pickle
+*.cache
+*.avi
+*.mp4
+
+# ==========================================
+# Pipeline, Training & Practice Run Outputs
+# ==========================================
+outputs/
+**/outputs/
+runs/
+**/runs/
+p04_runs/
+**/p04_runs/
+20261106/01_기본필수/p0*
+20261109/01_basic/p0*
+
+# ==========================================
+# Databases, Logs & Temporary Files
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+
+# ==========================================
 # Environment & Secrets
+# ==========================================
 .env
 .env.*
 *.env
 !.env.example
 
-# IDE & Editor settings
+# ==========================================
+# Lecture Materials & Executables
+# ==========================================
+강의자료/
+*.exe
+
+# ==========================================
+# AI Tools, IDE & Editor Settings
+# ==========================================
+.agents/
+.continue/
+.continueignore
 .vscode/
 .idea/
+.vs/
 
-# OS generated files
+# ==========================================
+# Local-only Uncommitted Practice / Scratch
+# ==========================================
+20261026/03_심화/
+20261026/04_특심화/
+20261028/03_심화/
+20261028/04_특심화/
+/test.py
+20261026/01_기본필수/test.py
+20261028/test.py
+
+# ==========================================
+# OS Generated Files
+# ==========================================
 Thumbs.db
 Desktop.ini
 .DS_Store
