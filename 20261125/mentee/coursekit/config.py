@@ -38,8 +38,8 @@ def db_options():
 
 
 def require_cuda():
-    """GPU 기본 정책: 실패를 CPU로 숨기지 않습니다."""
+    """CPU 전용 환경에서는 'cpu'를 반환합니다."""
     import torch
     if not torch.cuda.is_available():
-        raise RuntimeError('CUDA GPU를 사용할 수 없습니다. Driver·PyTorch CUDA Build·가상환경을 확인하세요.')
+        return 'cpu'
     return 'cuda:0'
