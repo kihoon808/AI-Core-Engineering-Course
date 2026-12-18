@@ -30,4 +30,5 @@ class Knowledge(Base):
     category_id: Mapped[int] = mapped_column(
         ID_TYPE, ForeignKey("categories.id", ondelete="RESTRICT", name="knowledge_category_fk"), nullable=False
     )
+    #category_id 외래키를 기반으로 카테고리 객체에 접근할 수 있도록 매핑
     category: Mapped[Category] = relationship(back_populates="knowledge_items")

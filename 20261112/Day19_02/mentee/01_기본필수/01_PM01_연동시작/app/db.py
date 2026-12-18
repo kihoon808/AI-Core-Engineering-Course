@@ -18,8 +18,12 @@ def get_session_factory():
     return sessionmaker(bind=get_engine(), autoflush=False, expire_on_commit=False)
 
 def get_db() -> Generator[Session, None, None]:
-    # TODO B02: 요청마다 Session을 열어 yield하고 요청이 끝나면 닫히게 하세요.
-    raise NotImplementedError("TODO B02")
+    # [설명 B02]: FastAPI의 Dependency Injection(의존성 주입) 시스템에서 사용할 DB 세션 제너레이터입니다.
+    # 각 HTTP 요청마다 Session을 새로 열어 yield하고, 요청 처리가 완료되거나 예외가 발생하면
+    # with 컨텍스트 매니저를 통해 세션을 자동으로 안전하게 닫아 커넥션 풀 누수를 방지합니다.
+    factory = get_session_factory()
+    with factory() as session:
+        yield session
 
 
 @contextmanager

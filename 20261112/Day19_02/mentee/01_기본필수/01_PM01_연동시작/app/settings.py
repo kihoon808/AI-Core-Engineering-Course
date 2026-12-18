@@ -12,9 +12,16 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> URL:
-        # 비밀번호를 URL 문자열로 직접 이어 붙이지 않고 URL.create가 인코딩을 맡습니다.
-        # TODO B01: DB 설정값으로 PostgreSQL+psycopg URL 객체를 반환하세요.
-        raise NotImplementedError("TODO B01")
+        # [설명 B01]: 비밀번호나 특수문자가 포함된 문자열을 직접 포맷팅하지 않고,
+        # SQLAlchemy의 URL.create 팩토리를 사용하여 안전하게 인코딩된 PostgreSQL+psycopg 접속 URL 객체를 생성합니다.
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.db_user,
+            password=self.db_password,
+            host=self.db_host,
+            port=self.db_port,
+            database=self.db_name,
+        )
 
 @lru_cache
 def get_settings() -> Settings:

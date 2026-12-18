@@ -1,3 +1,5 @@
+#schemas.py  : 요청 JSON 규격 검증 (title, content 필수 길이 등 체크)
+
 from pydantic import BaseModel, Field
 
 # 강사 해설: 외부 API 계약은 title/content/category 문자열을 유지하고 내부 FK 숫자는 숨깁니다.

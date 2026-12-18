@@ -1,3 +1,4 @@
+#보는 순서# import -> 객체 만들기 -> 서버실행 -> health체크 -> 스키마 만지기 -> 모델s
 from fastapi import Depends, FastAPI, HTTPException, Query, Response, status
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError

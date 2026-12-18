@@ -35,6 +35,7 @@ def health(db: Session = Depends(get_db)):
     except OperationalError as exc:
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
 
+#Postman에서 전체 목록 요청 전송
 @app.get("/api/knowledge", response_model=list[KnowledgeRead])
 def list_knowledge(category: str | None = Query(default=None), db: Session = Depends(get_db)):
     stmt = select(Knowledge).options(joinedload(Knowledge.category)).order_by(Knowledge.id)

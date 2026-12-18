@@ -36,8 +36,12 @@ def health(db: Session = Depends(get_db)):
 
 @app.get("/api/knowledge", response_model=list[KnowledgeRead])
 def list_knowledge(category: str | None = Query(default=None), db: Session = Depends(get_db)):
-    # TODO B03: Knowledge와 Category를 함께 읽어 id 순으로 목록을 반환하세요. category가 오면 분류를 필터합니다.
-    raise NotImplementedError("TODO B03")
+    # [설명 B03]: Knowledge 모델을 조회할 때 연관된 Category 모델을 joinedload로 즉시 로딩(Eager Loading)하여 N+1 쿼리 문제를 방지합니다.
+    # 결과는 Knowledge.id 기준으로 오름차순 정렬하며, category 쿼리 파라미터가 전달된 경우 해당 분류명(Category.name)으로 필터링합니다.
+    stmt = select(Knowledge).options(joinedload(Knowledge.category)).order_by(Knowledge.id)
+    if category is not None:
+        stmt = stmt.join(Knowledge.category).where(Category.name == category)
+    return [to_read(x) for x in db.scalars(stmt).unique().all()]
 
 @app.get("/api/knowledge/{knowledge_id}", response_model=KnowledgeRead)
 def read_knowledge(knowledge_id: int, db: Session = Depends(get_db)):
