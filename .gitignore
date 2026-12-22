@@ -129,3 +129,16 @@ p04_runs/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# ==========================================
+# Office Lock Files, OCR Language Packs & Own Raw Photos
+# 임시 잠금 파일, 대용량 언어팩, 촬영 원본
+# ==========================================
+~$*.xlsx
+~$*.docx
+~$*.pptx
+**/tessdata/
+20261222/practice_data/
+**/data/raw/own/*.jpg
+**/data/raw/own/*.jpeg
+**/data/raw/own/*.png
